@@ -1,0 +1,100 @@
+name: Quality Control
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  pull-requests: read
+jobs:
+  changed_files:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    outputs:
+      protected: ${{ steps.filter.outputs.protected }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: dorny/paths-filter@v3
+        id: filter
+        with:
+          filters: |
+            protected:
+              - 'QUALITY_CONTROL.md'
+              - 'AGENTS.md'
+              - 'ARCHITECTURE.md'
+              - 'DOMAIN.md'
+              - 'BUSINESS_RULES.md'
+              - 'CONTRACTS.md'
+              - 'USE_CASES.md'
+              - 'TESTING.md'
+              - 'pyproject.toml'
+              - 'uv.lock'
+              - 'requirements-qc.txt'
+              - 'quality_control/**'
+              - 'scripts/validate.py'
+              - '.github/workflows/**'
+              - '.github/dependabot.yml'
+              - '.semgrep/**'
+              - '.gitleaks.toml'
+              - 'tests/**'
+
+  protected_change_approval:
+    needs: changed_files
+    if: github.event_name == 'pull_request' && needs.changed_files.outputs.protected == 'true'
+    runs-on: ubuntu-latest
+    environment: protected-change-approval
+    steps:
+      - name: Record external approval boundary
+        run: echo "Protected-file changes approved by configured GitHub Environment reviewers."
+
+  quality:
+    needs: [changed_files, protected_change_approval]
+    if: >-
+      always() &&
+      (
+        github.event_name == 'push' ||
+        (
+          needs.changed_files.result == 'success' &&
+          (
+            needs.protected_change_approval.result == 'success' ||
+            needs.protected_change_approval.result == 'skipped'
+          )
+        )
+      )
+    runs-on: ubuntu-latest
+    env:
+      QC_BASE_REF: ${{ github.event.pull_request.base.sha || github.event.before }}
+      QC_HEAD_REF: ${{ github.sha }}
+      QC_PROTECTED_CHANGE_APPROVAL: ${{ (github.event_name == 'push' || needs.protected_change_approval.result == 'success') && 'approved' || '' }}
+      GITLEAKS_VERSION: v8.24.3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.23'
+
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Install pinned Gitleaks
+        run: go install github.com/gitleaks/gitleaks/v8@v8.24.3
+
+      - name: Add Go binaries to PATH
+        run: echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+
+      - name: Install locked project environment
+        run: uv sync --locked
+
+      - name: Install quality-control tools
+        run: uv pip install --python .venv/bin/python -r requirements-qc.txt
+
+      - name: Run required quality gates
+        run: uv run python -m scripts.validate --base-ref "$QC_BASE_REF" --head-ref "$QC_HEAD_REF"

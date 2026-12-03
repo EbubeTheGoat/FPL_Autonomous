@@ -1,0 +1,50 @@
+version: 1
+timeout_seconds: 300
+gates:
+  - name: compileall
+    required: true
+    command: ["{python}", "-m", "compileall", "-q", "src", "quality_control", "scripts", "tests"]
+
+  - name: pyright
+    required: true
+    command: ["pyright", "--project", "pyproject.toml", "--outputjson"]
+
+  - name: pytest
+    required: true
+    command: ["{python}", "-m", "pytest", "-q"]
+
+  - name: security-tests
+    required: true
+    command: ["{python}", "-m", "pytest", "-q", "tests/security"]
+
+  - name: ruff
+    required: true
+    command: ["ruff", "check", ".", "--output-format", "json"]
+
+  - name: ruff-format
+    required: true
+    command: ["ruff", "format", "--check", "."]
+
+  - name: bandit
+    required: true
+    command: ["bandit", "-r", "src", "quality_control", "scripts", "-q", "-ll", "-f", "json"]
+
+  - name: semgrep
+    required: true
+    command: ["semgrep", "scan", "--config", ".semgrep/rules.yml", "--error", "--json", "--quiet"]
+
+  - name: gitleaks
+    required: true
+    command: ["gitleaks", "detect", "--source", ".", "--redact", "--no-banner", "--exit-code", "1", "--report-format", "json"]
+
+  - name: pip-audit
+    required: true
+    command: ["pip-audit", "--progress-spinner", "off", "--format", "json"]
+
+  - name: uv-lock-check
+    required: true
+    command: ["uv", "lock", "--check"]
+
+  - name: protected-files
+    required: true
+    command: ["{python}", "-m", "quality_control.protection"]

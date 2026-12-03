@@ -1,0 +1,16 @@
+rules:
+  - id: python-eval-exec
+    message: Avoid eval() and exec(); use explicit parsing or dispatch.
+    severity: ERROR
+    languages: [python]
+    patterns:
+      - pattern-either:
+          - pattern: eval(...)
+          - pattern: exec(...)
+
+  - id: subprocess-shell-true
+    message: Avoid shell=True; pass an argument list to subprocess APIs.
+    severity: ERROR
+    languages: [python]
+    patterns:
+      - pattern: subprocess.$FUNC(..., shell=True, ...)
