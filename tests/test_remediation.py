@@ -1,3 +1,4 @@
+import pytest
 from quality_control.remediation import RemediationController
 
 
@@ -18,9 +19,6 @@ def test_controller_starts_with_zero_attempts():
 
     assert controller.attempts == 0
     assert controller.can_retry() is True
-import pytest
-
-from quality_control.remediation import RemediationController
 
 
 def test_persistent_controller_restores_attempt_count(tmp_path):

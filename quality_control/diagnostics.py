@@ -9,7 +9,6 @@ from typing import Any
 
 from quality_control.validation import GateResult
 
-
 _SECRET_PATTERNS = [
     re.compile(r"\bsk-[A-Za-z0-9_-]{20,}\b"),
     re.compile(r"\bgithub_pat_[A-Za-z0-9_]{20,}\b"),
@@ -31,9 +30,9 @@ def redact_secrets(value: str) -> str:
     for pattern in _SECRET_PATTERNS:
         if pattern.groups:
             redacted = pattern.sub(
-                lambda match: (
+                lambda match, groups=pattern.groups: (
                     f"{match.group(1)}[REDACTED]{match.group(2)}"
-                    if pattern.groups > 1
+                    if groups > 1
                     else f"{match.group(1)}[REDACTED]"
                 ),
                 redacted,
@@ -218,9 +217,7 @@ def create_diagnostic(
         description = result.stdout
     else:
         description = (
-            "Gate passed"
-            if result.passed
-            else "Gate failed without additional output"
+            "Gate passed" if result.passed else "Gate failed without additional output"
         )
 
     assertion_match = re.search(
@@ -248,9 +245,7 @@ def create_diagnostic(
         file_path=str(fields.get("file_path", "unavailable")),
         line=fields.get("line", "unavailable"),
         column=fields.get("column", "unavailable"),
-        assertion=(
-            assertion_match.group(0) if assertion_match else "unavailable"
-        ),
+        assertion=(assertion_match.group(0) if assertion_match else "unavailable"),
         raw_output=safe_output,
         timestamp=datetime.now(UTC).isoformat(),
         run_id=run_id or result.run_id or str(uuid.uuid4()),

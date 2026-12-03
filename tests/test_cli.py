@@ -1,4 +1,3 @@
-
 from quality_control.validation import GateResult
 from scripts.validate import main
 

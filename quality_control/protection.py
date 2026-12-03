@@ -7,7 +7,6 @@ from pathlib import Path
 
 from quality_control.validation import GateResult
 
-
 PROTECTED_PATTERNS = (
     "QUALITY_CONTROL.md",
     "AGENTS.md",
@@ -45,8 +44,7 @@ def _is_protected(path: str) -> bool:
     if any(fnmatch.fnmatchcase(normalised, pattern) for pattern in WRITABLE_EXCEPTIONS):
         return False
     return any(
-        fnmatch.fnmatchcase(normalised, pattern)
-        for pattern in PROTECTED_PATTERNS
+        fnmatch.fnmatchcase(normalised, pattern) for pattern in PROTECTED_PATTERNS
     )
 
 
@@ -178,10 +176,7 @@ def main() -> int:
         approved_paths=None,
     )
     print(
-        result.stdout
-        or result.stderr
-        or result.error
-        or "Protected-file check failed"
+        result.stdout or result.stderr or result.error or "Protected-file check failed"
     )
     return 0 if result.passed else 1
 

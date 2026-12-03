@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import importlib.metadata
-import os
 import subprocess
 import sys
 import uuid
@@ -26,9 +25,7 @@ class GateResult:
     @property
     def output(self) -> str:
         return "\n".join(
-            part
-            for part in (self.stdout, self.stderr, self.error or "")
-            if part
+            part for part in (self.stdout, self.stderr, self.error or "") if part
         )
 
     def to_dict(self) -> dict[str, Any]:
@@ -141,9 +138,7 @@ def _tool_version(name: str, command: list[str]) -> str:
         return "project-policy-v1"
     executable = command[0] if command else ""
     version_args = (
-        [executable, "version"]
-        if name == "gitleaks"
-        else [executable, "--version"]
+        [executable, "version"] if name == "gitleaks" else [executable, "--version"]
     )
     if name in {"gitleaks", "uv-lock-check"}:
         try:
@@ -170,8 +165,10 @@ def load_gate_policy(policy_path: str | Path | None = None) -> dict[str, Any]:
             "PyYAML is required to read quality_control/gate_policy.yaml"
         ) from exc
 
-    path = Path(policy_path) if policy_path else (
-        Path(__file__).resolve().parent / "gate_policy.yaml"
+    path = (
+        Path(policy_path)
+        if policy_path
+        else (Path(__file__).resolve().parent / "gate_policy.yaml")
     )
     try:
         with path.open("r", encoding="utf-8") as stream:
@@ -235,8 +232,7 @@ def run_validation(
             continue
 
         command = [
-            str(part).replace("{python}", sys.executable)
-            for part in raw_command
+            str(part).replace("{python}", sys.executable) for part in raw_command
         ]
         result = run_gate(
             name,

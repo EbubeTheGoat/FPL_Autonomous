@@ -14,7 +14,6 @@ from quality_control.escalation import create_escalation_report, should_escalate
 from quality_control.remediation import RemediationController
 from quality_control.validation import run_validation
 
-
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 
 

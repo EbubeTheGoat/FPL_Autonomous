@@ -1,4 +1,3 @@
-
 import subprocess
 
 from quality_control.validation import GateResult, run_gate

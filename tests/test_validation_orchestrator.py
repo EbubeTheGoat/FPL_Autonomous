@@ -1,4 +1,3 @@
-
 from quality_control.validation import run_validation
 
 
