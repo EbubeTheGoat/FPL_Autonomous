@@ -1,7 +1,7 @@
 ---
 id: 013
 title: FPL read adapter for authenticated team state (entry/picks)
-status: proposed
+status: open
 owner: agent
 priority: 2
 depends_on: [4, 12]

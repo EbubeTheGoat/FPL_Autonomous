@@ -1,7 +1,7 @@
 ---
 id: 046
 title: Backtesting and dry-run safety harness
-status: proposed
+status: open
 owner: agent
 priority: 2
 depends_on: [20, 26, 35]

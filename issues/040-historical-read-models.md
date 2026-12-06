@@ -1,7 +1,7 @@
 ---
 id: 040
 title: Historical records and reporting read models (UC-022)
-status: proposed
+status: open
 owner: agent
 priority: 2
 depends_on: [2, 15, 27, 33]

@@ -1,7 +1,7 @@
 ---
 id: 015
 title: TeamSnapshot domain model and persistence (UC-021)
-status: proposed
+status: open
 owner: agent
 priority: 2
 depends_on: [12]

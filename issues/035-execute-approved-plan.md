@@ -1,7 +1,7 @@
 ---
 id: 035
 title: Execute approved plan workflow (UC-015)
-status: proposed
+status: open
 owner: agent
 priority: 2
 depends_on: [32, 33, 34]

@@ -1,7 +1,7 @@
 ---
 id: 041
 title: API authentication and user-context foundation
-status: proposed
+status: open
 owner: agent
 priority: 2
 depends_on: [4]

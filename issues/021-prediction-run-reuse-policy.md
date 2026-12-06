@@ -1,7 +1,7 @@
 ---
 id: 021
 title: Prediction-run reuse/freshness selection policy
-status: proposed
+status: open
 owner: agent
 priority: 2
 depends_on: [2]

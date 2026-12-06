@@ -1,7 +1,7 @@
 ---
 id: 032
 title: FPL write adapter contract for transfers/lineup/chips (undecided)
-status: proposed
+status: open
 owner: agent
 priority: 2
 depends_on: [4]

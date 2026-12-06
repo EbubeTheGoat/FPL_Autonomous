@@ -1,7 +1,7 @@
 ---
 id: 028
 title: Generate team-management plan service (UC-008)
-status: proposed
+status: open
 owner: agent
 priority: 2
 depends_on: [26, 27]

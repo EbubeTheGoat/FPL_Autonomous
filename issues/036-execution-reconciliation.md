@@ -1,7 +1,7 @@
 ---
 id: 036
 title: Uncertain-outcome reconciliation workflow (UC-018)
-status: proposed
+status: open
 owner: agent
 priority: 2
 depends_on: [14, 32, 33]

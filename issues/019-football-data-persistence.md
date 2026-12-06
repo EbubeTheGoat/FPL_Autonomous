@@ -1,7 +1,7 @@
 ---
 id: 019
 title: Persistence for football-data entities (players/fixtures/gameweeks/stats)
-status: proposed
+status: open
 owner: agent
 priority: 2
 depends_on: [17, 10]

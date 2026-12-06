@@ -1,7 +1,7 @@
 ---
 id: 024
 title: Lineup, bench order, captain and vice-captain selector
-status: proposed
+status: open
 owner: agent
 priority: 2
 depends_on: [12, 22]

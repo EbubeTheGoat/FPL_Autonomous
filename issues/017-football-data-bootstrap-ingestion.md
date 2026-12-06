@@ -1,7 +1,7 @@
 ---
 id: 017
 title: Bootstrap-static ingestion for players/clubs/events/fixtures
-status: proposed
+status: open
 owner: agent
 priority: 2
 depends_on: []

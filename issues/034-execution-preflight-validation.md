@@ -1,7 +1,7 @@
 ---
 id: 034
 title: Pre-execution validation and eligibility service (UC-024 core)
-status: proposed
+status: open
 owner: agent
 priority: 2
 depends_on: [14, 27, 29, 33]

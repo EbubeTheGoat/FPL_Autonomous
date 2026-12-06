@@ -1,7 +1,7 @@
 ---
 id: 020
 title: Prediction feature assembly and eligible-player selection (UC-006)
-status: proposed
+status: open
 owner: agent
 priority: 2
 depends_on: [1, 17, 19]

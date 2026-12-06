@@ -1,7 +1,7 @@
 ---
 id: 025
 title: Chip strategy evaluation (per chip type)
-status: proposed
+status: open
 owner: agent
 priority: 2
 depends_on: [12, 22]

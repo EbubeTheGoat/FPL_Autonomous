@@ -1,7 +1,7 @@
 ---
 id: 038
 title: Automatic execution and pre-deadline validation (UC-016/024)
-status: proposed
+status: open
 owner: agent
 priority: 2
 depends_on: [5, 34, 35]

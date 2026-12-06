@@ -1,7 +1,7 @@
 ---
 id: 023
 title: Transfer combination evaluator with costs/hits
-status: proposed
+status: open
 owner: agent
 priority: 2
 depends_on: [12, 22]

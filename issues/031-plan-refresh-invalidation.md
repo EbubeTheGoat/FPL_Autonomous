@@ -1,7 +1,7 @@
 ---
 id: 031
 title: Plan refresh and invalidation workflows (UC-013/014)
-status: proposed
+status: open
 owner: agent
 priority: 2
 depends_on: [14, 27, 28]

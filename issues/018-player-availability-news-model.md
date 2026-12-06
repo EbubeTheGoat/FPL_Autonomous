@@ -1,7 +1,7 @@
 ---
 id: 018
 title: Player availability and news representation
-status: proposed
+status: open
 owner: agent
 priority: 2
 depends_on: [17]

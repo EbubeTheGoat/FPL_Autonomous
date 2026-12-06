@@ -1,7 +1,7 @@
 ---
 id: 043
 title: Frontend plan review and approval UI (undecided)
-status: proposed
+status: open
 owner: agent
 priority: 2
 depends_on: [42]

@@ -1,7 +1,7 @@
 ---
 id: 042
 title: API endpoints for team, plans, approvals, execution status
-status: proposed
+status: open
 owner: agent
 priority: 2
 depends_on: [14, 28, 29, 35, 40, 41]

@@ -1,7 +1,7 @@
 ---
 id: 037
 title: Partial execution recovery workflow (UC-019)
-status: proposed
+status: open
 owner: agent
 priority: 2
 depends_on: [35, 36, 31]

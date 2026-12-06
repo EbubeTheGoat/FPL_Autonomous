@@ -1,7 +1,7 @@
 ---
 id: 039
 title: Human intervention escalation for unresolved execution (UC-020)
-status: proposed
+status: open
 owner: agent
 priority: 2
 depends_on: [33, 36]

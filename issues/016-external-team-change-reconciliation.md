@@ -1,7 +1,7 @@
 ---
 id: 016
 title: Detect and reconcile external team changes (UC-004)
-status: proposed
+status: open
 owner: agent
 priority: 2
 depends_on: [14, 15]

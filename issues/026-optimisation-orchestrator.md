@@ -1,7 +1,7 @@
 ---
 id: 026
 title: Optimise squad use case orchestration (UC-007)
-status: proposed
+status: open
 owner: agent
 priority: 2
 depends_on: [21, 22, 23, 24, 25]

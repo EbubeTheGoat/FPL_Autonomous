@@ -1,7 +1,7 @@
 ---
 id: 027
 title: TeamManagementPlan aggregate and lifecycle
-status: proposed
+status: open
 owner: agent
 priority: 2
 depends_on: [12]

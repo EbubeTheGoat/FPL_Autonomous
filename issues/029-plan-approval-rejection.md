@@ -1,7 +1,7 @@
 ---
 id: 029
 title: Plan approval and rejection workflows (UC-010/011)
-status: proposed
+status: open
 owner: agent
 priority: 2
 depends_on: [27]

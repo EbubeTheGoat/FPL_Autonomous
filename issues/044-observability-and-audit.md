@@ -1,7 +1,7 @@
 ---
 id: 044
 title: Observability, structured logging, and audit trails
-status: proposed
+status: open
 owner: agent
 priority: 2
 depends_on: [35]

@@ -1,7 +1,7 @@
 ---
 id: 045
 title: Deployment/runtime entrypoint and worker topology
-status: proposed
+status: open
 owner: agent
 priority: 2
 depends_on: [5, 41]

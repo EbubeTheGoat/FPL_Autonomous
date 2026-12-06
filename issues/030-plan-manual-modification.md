@@ -1,7 +1,7 @@
 ---
 id: 030
 title: Manual plan modification and revalidation (UC-012)
-status: proposed
+status: open
 owner: agent
 priority: 2
 depends_on: [27]
