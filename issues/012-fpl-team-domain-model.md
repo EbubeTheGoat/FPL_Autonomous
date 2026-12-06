@@ -1,7 +1,7 @@
 ---
 id: 012
 title: FPLTeam aggregate domain model (squad, lineup, budget, captain, chips)
-status: open
+status: escalated
 owner: agent
 priority: 2
 depends_on: []
@@ -99,3 +99,46 @@ Recommendation: A — it reconciles the persistent identity and "one FPLTeam per
 
 ## Answers (round 1, from the human, 2026-12-06 21:38:03)
 Q1: A,Q2:A,Q3:A,Q4:A,Q5:A,Q6:A,Q7:A,Q8:A
+
+## Agent log
+
+### Plan (2026-12-06, attempt 1 of 3)
+
+Scope: domain model only, in a new `fpl.domain.team` module. Q1-Q7 are answered A and are treated as
+binding. The answer string also contains `Q8: A`, but this issue has no Q8 section or text; there is
+nothing to apply, so it is recorded here rather than re-asked.
+
+Planned model:
+
+- `SquadEntry` (references a `PlayerSeason`, owner-specific `purchase_price` and `selling_price` as
+  `Decimal` GBP millions at one decimal) and `Squad` (no duplicate player/player-season; validates
+  size, position composition and club limit against `SquadRules`).
+- `Formation` and `Lineup` (starting XI, bench order with the goalkeeper first, captain and
+  vice-captain; validates size, formation bounds, bench composition, squad membership and captaincy
+  against `LineupRules`).
+- `Budget` (bank only; affordability/realisable value derived from squad selling prices) and
+  `FreeTransferBalance` (non-negative count validated against the maximum saved transfers).
+- `ChipType`, `ChipStatus` and `ChipState` (per-chip available/used/active counts validated against
+  `ChipRules`; windows stay with later synchronisation).
+- `FPLTeam` aggregate root carrying its own identity, current `season_id`, squad, lineup, budget,
+  free-transfer balance and chip state. It is frozen; construction and intention-revealing copy
+  methods validate the whole state against an exact `SeasonRules` snapshot of the same season.
+
+Tests first, then implementation, then the wider suite and quality checks. Q1-Q7 will be recorded in
+`docs/DECISIONS/003-fpl-team-state-model.md`.
+
+### Red phase (2026-12-06)
+
+Command: `python -m pytest tests/unit/domain/team -q`
+
+Result: failed as expected before any production code existed.
+
+```
+ImportError while loading conftest 'tests\unit\domain\team\conftest.py'
+E   ModuleNotFoundError: No module named 'fpl.domain.team'
+```
+
+### Implementation (2026-12-06)
+
+Added `fpl.domain.team` with the planned types. See the final report for the green test and quality
+check results.
