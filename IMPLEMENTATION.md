@@ -2,7 +2,7 @@
 
 ## Current phase
 
-Application implementation. Completed units: accounts domain model, prediction domain aggregate, football-data identity and relationship foundation, prediction provenance, versioned season rules, season-rules persistence contracts, hybrid rules retrieval/publication, the HTTP transport for the official bootstrap endpoint, the production FPL API runtime, the reviewed production 2026/27 season-rules supplement bundle, and the live supplement publication path.
+Application implementation. Completed units: accounts domain model, prediction domain aggregate, football-data identity and relationship foundation, prediction provenance, versioned season rules, season-rules persistence contracts, hybrid rules retrieval/publication, the HTTP transport for the official bootstrap endpoint, the production FPL API runtime, the reviewed production 2026/27 season-rules supplement bundle, the live supplement publication path, explicit data freshness policies, the prediction application service, and the defined player price units and official per-gameweek statistic set.
 
 ## Implemented units
 
@@ -193,6 +193,18 @@ Tests were written before implementation and initially failed at import because 
 
 Tests were written before implementation and initially failed at import because the configuration module did not exist. The 21 tests cover project-variable precedence, Neon generic names, pooled and unpooled selection, driver normalisation, credential and query preservation, missing and blank values, non-PostgreSQL and unsupported drivers, missing host or database, remote TLS refusal and acceptance, loopback hosts including IPv6, environment immutability and Alembic offline SQL generation from `DATABASE_URL`.
 
+### Unit 17 - Player price units and complete official gameweek statistics (ISSUE-006)
+
+- `PlayerSeason.price` is now explicitly `Decimal` in millions of pounds (GBP m), quantised to one decimal place. The domain rejects non-`Decimal`, non-finite, non-positive, sub-GBP-0.1m and non-tenth values, and normalises accepted values to one decimal place. The same rules apply to every preserved price change.
+- `price_from_api_now_cost` and `price_to_api_now_cost` convert exactly between the official integer `now_cost` tenths and `Decimal` GBP millions. Conversion never rounds, truncates or silently discards precision.
+- `PlayerSeason` carries only the current market price. BR-015 purchase and selling prices remain owner-specific and belong to squad/team state.
+- `PlayerGameweekStats` models the complete official `element-summary/{player_id}` `history` performance set: total_points, minutes_played, goals, assists, clean_sheets, goals_conceded, own_goals, penalties_saved, penalties_missed, yellow_cards, red_cards, saves, bonus, bps, influence, creativity, threat, ict_index, starts, expected_goals, expected_assists, expected_goal_involvements, expected_goals_conceded and defensive_contribution. The five pre-existing fields keep their names, and omitted new fields default to zero so published construction remains valid.
+- Validation matches official meaning: non-negative integer counts, integer total_points and bps that may be negative, non-negative expected-value decimals, and finite ICT decimals that may be negative. Booleans and floats are rejected for integer fields.
+- The canonical statistics source (`element-summary/{player_id}` `history`), the double-gameweek aggregation rule and every API-to-domain field mapping are recorded in `docs/DECISIONS/001-player-price-units-and-stat-set.md`. Retrieval provenance remains with `DataSnapshot`; no per-row provenance fields were added.
+- No element-summary retrieval or ingestion adapter was added. Persistence and API ingestion of these statistics remain out of scope.
+
+Tests were written before implementation. The price test module initially failed to collect because the conversion helpers did not exist; the statistics module collected but produced 56 failures because the official fields were absent and boolean counts were accepted. The 102 new parametrised test cases cover exact API/domain conversion, one-decimal normalisation, invalid price types and values, price-change rejection without mutation, the complete field set, compatibility defaults, all official values, count/integer/decimal validation and signed score/ICT values. The existing `PlayerSeason` and `PlayerGameweekStats` tests were unchanged and still pass.
+
 ## Verified complete
 
 - Validation runner with explicit failures for missing commands, timeouts and non-zero exits.
@@ -210,6 +222,7 @@ Tests were written before implementation and initially failed at import because 
 - Environment-driven PostgreSQL configuration that separates the direct migration URL from the pooled runtime URL, normalises the psycopg 3 driver and rejects insecure remote connections.
 - Explicit freshness policy with approved safety-first thresholds for execution, optimisation and historical analysis, failing closed on stale, missing or unverifiable data.
 - Prediction application service that requires data provenance, enforces an explicit freshness policy and validates exact eligible-player coverage before returning an immutable run.
+- Explicit player price unit (`Decimal` GBP millions, one decimal place), fail-closed official API conversion and the complete official per-gameweek statistic set.
 - Opt-in live integration check against the official endpoint, skipped by default so ordinary tests remain offline.
 - PostgreSQL adapter integration test covering migration, persistence, versioning, audit and live publication, executed against the provisioned Neon database; it remains opt-in so ordinary runs stay credential-free.
 - CLI validation entry point at `python -m scripts.validate`.
@@ -219,6 +232,7 @@ Tests were written before implementation and initially failed at import because 
 ## Verification evidence
 
 - Project test suite: 505 passed, 1 skipped with the five PostgreSQL checks enabled against Neon; 500 passed, 6 skipped with the default offline configuration (the live FPL check and five PostgreSQL checks).
+- ISSUE-006 run: 602 passed, 6 skipped with the default offline configuration. The 102 new price/statistics test cases passed; `ruff check .`, `ruff format --check .`, Pyright (0 errors, 0 warnings) and `python -m compileall -q src tests` also passed.
 - External controller tests: 9 passed.
 - Application domain tests: 13 accounts tests, 19 prediction tests, 100 football-data tests (50 identity/relationship, 29 season-rules, 12 season-rules metadata and 9 season-rules provenance) and 8 snapshot-provenance tests.
 - Persistence-contract tests: 16 in-memory repository and unit-of-work tests.
@@ -274,8 +288,8 @@ All configured local quality gates now run successfully in this environment. The
 - Prediction persistence and the model adapter are not implemented. The application service starts from already-produced model output; the model input/output schema and artifact lifecycle remain unresolved.
 - Fixture results and fixture-difficulty values are not modelled yet; their representation is not specified in the reviewed documents.
 - Bonus-point (BPS) accumulation and award are not part of the season-rules snapshot. Penalty-save BPS stacking and the red-card BPS/yellow-card interaction remain unverified and must be validated against real matches before implementation.
-- `PlayerSeason` price uses `Decimal` without a documented unit; the unit and storage representation must be confirmed before persistence or budget calculations are implemented.
-- `PlayerGameweekStats` stores minutes, goals, assists, expected goals and expected assists only. The complete official statistic set and its provenance are not yet defined.
+- `PlayerSeason.price` is defined as `Decimal` GBP millions at one decimal place and has exact API conversion helpers. No persistence schema exists yet; any future schema must store the price as an exact decimal and must not widen it to a binary float.
+- `PlayerGameweekStats` now models the complete official `element-summary` history performance set, but no `element-summary` retrieval or ingestion adapter exists yet. The new fields default to zero for compatibility, so ingestion code must populate them explicitly rather than relying on those defaults.
 - `requirements-qc.txt` defines the quality-tool dependencies separately from application dependencies. The existing `uv.lock` remains consistent, but the tool requirements are not yet fully hash-locked. Regenerate a fully resolved tool lock when package-index access is available.
 - Semgrep 1.188.0 pins `mcp==1.29.0` and `wcmatch~=8.3`, which carry known vulnerabilities. `uv.toml` applies temporary `override-dependencies` for `mcp>=1.30.0,<2` and `wcmatch>=11.2,<12`; remove the overrides once Semgrep permits the fixed versions. Verified with `mcp 1.30.0`, `wcmatch 11.2`, a clean `pip-audit` run and a passing Semgrep scan.
 - Install the quality tools and Gitleaks before expecting the complete local validation run to pass.
@@ -293,7 +307,6 @@ The identity, club, gameweek-deadline, uniqueness, SeasonRules versioning, predi
 - Rule fields the API does not expose remain supplement-only: goals-conceded and saves denominators, defensive-contribution thresholds/cap, captain/Triple Captain multipliers, transfer-hit cost, free-transfer allowance and saved maximum, unlimited pre-deadline transfers, one-chip-per-gameweek, non-consecutive Free Hit, red-card/yellow-card interaction, exact bench composition and temporary over-limit behaviour. Each is now recorded with official evidence in the reviewed 2026/27 bundle and must be re-verified for any later season.
 - Dataset content-hash algorithm and provider identifier format. `DataSnapshot` stores a supplied version or hash string without prescribing either.
 - Scheduled polling and gameweek-transition triggers. The safety-first freshness thresholds and the 24-hour default polling interval are approved; the scheduler, job-queue technology and transition-detection details remain unresolved.
-- Complete official player statistic set and price units.
 - Fixture result and difficulty representation.
 - Prediction model adapter input/output schema and artifact lifecycle. The application service validates already-produced predictions but does not call a model.
 - Prediction persistence contract and schema, including completed-run storage and retrieval for reuse.
@@ -309,3 +322,4 @@ The identity, club, gameweek-deadline, uniqueness, SeasonRules versioning, predi
 4. Add the prediction model adapter and prediction persistence once their schemas are approved, then make completed runs available to optimisation.
 5. Implement fixture results and difficulty representation after their representation is approved.
 6. Resolve the authentication flow and account-specific repository signatures before implementing account application services.
+7. Decide whether to accept proposed issue 010 (element-summary history ingestion) before building persistence or model features on the new statistics.
