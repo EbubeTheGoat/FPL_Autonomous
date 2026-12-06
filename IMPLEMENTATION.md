@@ -201,9 +201,20 @@ Tests were written before implementation and initially failed at import because 
 - `PlayerGameweekStats` models the complete official `element-summary/{player_id}` `history` performance set: total_points, minutes_played, goals, assists, clean_sheets, goals_conceded, own_goals, penalties_saved, penalties_missed, yellow_cards, red_cards, saves, bonus, bps, influence, creativity, threat, ict_index, starts, expected_goals, expected_assists, expected_goal_involvements, expected_goals_conceded and defensive_contribution. The five pre-existing fields keep their names, and omitted new fields default to zero so published construction remains valid.
 - Validation matches official meaning: non-negative integer counts, integer total_points and bps that may be negative, non-negative expected-value decimals, and finite ICT decimals that may be negative. Booleans and floats are rejected for integer fields.
 - The canonical statistics source (`element-summary/{player_id}` `history`), the double-gameweek aggregation rule and every API-to-domain field mapping are recorded in `docs/DECISIONS/001-player-price-units-and-stat-set.md`. Retrieval provenance remains with `DataSnapshot`; no per-row provenance fields were added.
-- No element-summary retrieval or ingestion adapter was added. Persistence and API ingestion of these statistics remain out of scope.
+- ISSUE-006 did not itself add an element-summary retrieval or ingestion adapter; that adapter is recorded in Unit 18. Persistence of these statistics remains out of scope.
 
 Tests were written before implementation. The price test module initially failed to collect because the conversion helpers did not exist; the statistics module collected but produced 56 failures because the official fields were absent and boolean counts were accepted. The 102 new parametrised test cases cover exact API/domain conversion, one-decimal normalisation, invalid price types and values, price-change rejection without mutation, the complete field set, compatibility defaults, all official values, count/integer/decimal validation and signed score/ICT values. The existing `PlayerSeason` and `PlayerGameweekStats` tests were unchanged and still pass.
+
+### Unit 18 - Official element-summary history ingestion (ISSUE-010)
+
+- `src/fpl/infrastructure/providers/element_summary.py` adds a transport-neutral `ElementSummaryClient` for `element-summary/{player_id}` and a payload-only `extract_player_gameweek_stats` extractor, following the existing `fpl_api.py` split and reusing its API error types.
+- The client validates the positive integer player identifier before any request, applies the response-size limit, translates transport failures and non-2xx responses, parses JSON and returns an immutable result with the source URL and retrieval timestamp.
+- The extractor implements every ADR 001 mapping: official `round` to a supplied `gameweek_id`, `minutes` to `minutes_played`, all count fields, signed `total_points` and `bps`, and official decimal strings converted exactly to `Decimal` for ICT and expected-value fields, including `defensive_contribution`.
+- Records sharing `(player_season_id, gameweek_id)` are summed into one `PlayerGameweekStats`; one identity is generated per aggregated record in first-appearance order. Each raw record is domain-validated before aggregation, so an invalid value cannot be hidden by a later offsetting record.
+- Missing, wrong-typed and non-finite values are rejected with the exact `payload.history[index].field` path. Domain-invalid values are wrapped in `FplApiPayloadError` with the same path and the `InvalidPlayerGameweekStats` cause.
+- Unit tests use a captured `element-summary/124` fixture and `FakeHttpTransport`, so ordinary runs are offline. A live check is included but skipped unless `FPL_LIVE_API_INTEGRATION=1` and `FPL_API_CONTACT` are set.
+
+Tests were written first and initially failed to collect because the module did not exist. The 119 new test cases cover retrieval, status and transport failures, payload parsing, player-id validation, every field mapping, exact decimal conversion, double-gameweek aggregation and ordering, exact payload paths, domain-failure propagation and the absence of per-row provenance fields. Persistence and `DataSnapshot` construction remain out of scope.
 
 ## Verified complete
 
@@ -223,6 +234,7 @@ Tests were written before implementation. The price test module initially failed
 - Explicit freshness policy with approved safety-first thresholds for execution, optimisation and historical analysis, failing closed on stale, missing or unverifiable data.
 - Prediction application service that requires data provenance, enforces an explicit freshness policy and validates exact eligible-player coverage before returning an immutable run.
 - Explicit player price unit (`Decimal` GBP millions, one decimal place), fail-closed official API conversion and the complete official per-gameweek statistic set.
+- Offline-testable `element-summary/{player_id}` history adapter that maps and aggregates official records into `PlayerGameweekStats`, with exact payload-path errors and an opt-in live check.
 - Opt-in live integration check against the official endpoint, skipped by default so ordinary tests remain offline.
 - PostgreSQL adapter integration test covering migration, persistence, versioning, audit and live publication, executed against the provisioned Neon database; it remains opt-in so ordinary runs stay credential-free.
 - CLI validation entry point at `python -m scripts.validate`.
@@ -233,6 +245,7 @@ Tests were written before implementation. The price test module initially failed
 
 - Project test suite: 505 passed, 1 skipped with the five PostgreSQL checks enabled against Neon; 500 passed, 6 skipped with the default offline configuration (the live FPL check and five PostgreSQL checks).
 - ISSUE-006 run: 602 passed, 6 skipped with the default offline configuration. The 102 new price/statistics test cases passed; `ruff check .`, `ruff format --check .`, Pyright (0 errors, 0 warnings) and `python -m compileall -q src tests` also passed.
+- ISSUE-010 run: 721 passed, 7 skipped with the default offline configuration (the additional skip is the opt-in element-summary live check). The 119 new adapter test cases passed; `ruff check .`, `ruff format --check .`, Pyright (0 errors, 0 warnings) and `python -m compileall -q src tests` also passed.
 - External controller tests: 9 passed.
 - Application domain tests: 13 accounts tests, 19 prediction tests, 100 football-data tests (50 identity/relationship, 29 season-rules, 12 season-rules metadata and 9 season-rules provenance) and 8 snapshot-provenance tests.
 - Persistence-contract tests: 16 in-memory repository and unit-of-work tests.
@@ -289,7 +302,7 @@ All configured local quality gates now run successfully in this environment. The
 - Fixture results and fixture-difficulty values are not modelled yet; their representation is not specified in the reviewed documents.
 - Bonus-point (BPS) accumulation and award are not part of the season-rules snapshot. Penalty-save BPS stacking and the red-card BPS/yellow-card interaction remain unverified and must be validated against real matches before implementation.
 - `PlayerSeason.price` is defined as `Decimal` GBP millions at one decimal place and has exact API conversion helpers. No persistence schema exists yet; any future schema must store the price as an exact decimal and must not widen it to a binary float.
-- `PlayerGameweekStats` now models the complete official `element-summary` history performance set, but no `element-summary` retrieval or ingestion adapter exists yet. The new fields default to zero for compatibility, so ingestion code must populate them explicitly rather than relying on those defaults.
+- `PlayerGameweekStats` models the complete official `element-summary` history performance set, and the offline-testable retrieval/mapping adapter now exists. Aggregated records are returned to the caller; persistence, `DataSnapshot` construction and the orchestration that resolves player-season and gameweek identities remain unimplemented. New fields still default to zero for compatibility, so any other ingestion path must populate them explicitly.
 - `requirements-qc.txt` defines the quality-tool dependencies separately from application dependencies. The existing `uv.lock` remains consistent, but the tool requirements are not yet fully hash-locked. Regenerate a fully resolved tool lock when package-index access is available.
 - Semgrep 1.188.0 pins `mcp==1.29.0` and `wcmatch~=8.3`, which carry known vulnerabilities. `uv.toml` applies temporary `override-dependencies` for `mcp>=1.30.0,<2` and `wcmatch>=11.2,<12`; remove the overrides once Semgrep permits the fixed versions. Verified with `mcp 1.30.0`, `wcmatch 11.2`, a clean `pip-audit` run and a passing Semgrep scan.
 - Install the quality tools and Gitleaks before expecting the complete local validation run to pass.
@@ -322,4 +335,4 @@ The identity, club, gameweek-deadline, uniqueness, SeasonRules versioning, predi
 4. Add the prediction model adapter and prediction persistence once their schemas are approved, then make completed runs available to optimisation.
 5. Implement fixture results and difficulty representation after their representation is approved.
 6. Resolve the authentication flow and account-specific repository signatures before implementing account application services.
-7. Decide whether to accept proposed issue 010 (element-summary history ingestion) before building persistence or model features on the new statistics.
+7. Build persistence and the identity/orchestration layer for `PlayerGameweekStats` now that issue 010's retrieval and mapping adapter exists; decide when to run it as part of scheduled polling.
