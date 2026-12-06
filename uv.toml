@@ -1,0 +1,10 @@
+# Security overrides for the quality-control toolchain.
+#
+# Semgrep 1.188.0 pins mcp==1.29.0 and wcmatch~=8.3. Those versions carry
+# known vulnerabilities (pip-audit: five CVEs in mcp 1.29.0, one CVE in
+# wcmatch 8.5.2). No Semgrep release yet relaxes the pins, so force the fixed
+# releases here. Remove these overrides once Semgrep's own requirements permit
+# the fixed versions.
+#
+# mcp 1.x is retained because Semgrep 1.188 imports the v1 FastMCP API.
+override-dependencies = ["mcp>=1.30.0,<2", "wcmatch>=11.2,<12"]

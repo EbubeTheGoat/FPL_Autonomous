@@ -1,0 +1,381 @@
+{
+  "season": "2026/27",
+  "version": 1,
+  "retrieved_at": "2026-12-05T10:00:00Z",
+  "reviewed_by": "FPL Autonomous System rule review",
+  "review_note": "Reviewed against the official FPL rules and FAQ pages on 2026-12-05. Bench composition, starting-position maxima and forward clean-sheet points are documented derivations. Live deadlines, chip windows and prices are deliberately excluded because they must be read from the official API.",
+  "sources": {
+    "rules": "https://fantasy.premierleague.com/en/help/rules",
+    "faqs": "https://fantasy.premierleague.com/en/help/faqs"
+  },
+  "fields": {
+    "squad.size": {
+      "value": 15,
+      "source": "rules",
+      "evidence": "To join the game select a fantasy football squad of 15 players.",
+      "derived": false
+    },
+    "squad.goalkeepers": {
+      "value": 2,
+      "source": "rules",
+      "evidence": "Initial squad composition lists 2 Goalkeepers.",
+      "derived": false
+    },
+    "squad.defenders": {
+      "value": 5,
+      "source": "rules",
+      "evidence": "Initial squad composition lists 5 Defenders.",
+      "derived": false
+    },
+    "squad.midfielders": {
+      "value": 5,
+      "source": "rules",
+      "evidence": "Initial squad composition lists 5 Midfielders.",
+      "derived": false
+    },
+    "squad.forwards": {
+      "value": 3,
+      "source": "rules",
+      "evidence": "Initial squad composition lists 3 Forwards.",
+      "derived": false
+    },
+    "squad.max_players_per_club": {
+      "value": 3,
+      "source": "rules",
+      "evidence": "You can select up to 3 players from a single Premier League team.",
+      "derived": false
+    },
+    "squad.temporary_over_limit_after_real_transfer": {
+      "value": true,
+      "source": "faqs",
+      "evidence": "A team may temporarily have more than three players from one Premier League club if a real-life player transfer between Premier League clubs takes them over the limit; the manager must go back under the limit when making their next transfer.",
+      "derived": false
+    },
+    "lineup.starting_size": {
+      "value": 11,
+      "source": "rules",
+      "evidence": "From your 15 player squad, select 11 players by the Gameweek deadline to form your team.",
+      "derived": false
+    },
+    "lineup.goalkeeper_min": {
+      "value": 1,
+      "source": "rules",
+      "evidence": "Your team can play in any formation providing that 1 goalkeeper is selected at all times.",
+      "derived": false
+    },
+    "lineup.goalkeeper_max": {
+      "value": 1,
+      "source": "rules",
+      "evidence": "Your team can play in any formation providing that 1 goalkeeper is selected at all times.",
+      "derived": false
+    },
+    "lineup.defender_min": {
+      "value": 3,
+      "source": "rules",
+      "evidence": "Your team can play in any formation providing that at least 3 defenders are selected at all times.",
+      "derived": false
+    },
+    "lineup.defender_max": {
+      "value": 5,
+      "source": "rules",
+      "evidence": "The 15-player squad contains 5 defenders, so a starting XI cannot select more defenders than the squad holds.",
+      "derived": true,
+      "derivation": "Starting-position maximum derived from the official squad composition (5 defenders) and the requirement to select 11 players from the 15-player squad."
+    },
+    "lineup.midfielder_min": {
+      "value": 2,
+      "source": "rules",
+      "evidence": "An 11-player starting XI with 1 goalkeeper, at most 5 defenders and at most 3 forwards leaves at least 2 midfielders.",
+      "derived": true,
+      "derivation": "Minimum derived from the official starting size (11), goalkeeper maximum (1), defender maximum (5) and forward maximum (3)."
+    },
+    "lineup.midfielder_max": {
+      "value": 5,
+      "source": "rules",
+      "evidence": "The 15-player squad contains 5 midfielders, so a starting XI cannot select more midfielders than the squad holds.",
+      "derived": true,
+      "derivation": "Starting-position maximum derived from the official squad composition (5 midfielders) and the requirement to select 11 players from the 15-player squad."
+    },
+    "lineup.forward_min": {
+      "value": 1,
+      "source": "rules",
+      "evidence": "Your team can play in any formation providing that at least 1 forward is selected at all times.",
+      "derived": false
+    },
+    "lineup.forward_max": {
+      "value": 3,
+      "source": "rules",
+      "evidence": "The 15-player squad contains 3 forwards, so a starting XI cannot select more forwards than the squad holds.",
+      "derived": true,
+      "derivation": "Starting-position maximum derived from the official squad composition (3 forwards) and the requirement to select 11 players from the 15-player squad."
+    },
+    "lineup.bench_size": {
+      "value": 4,
+      "source": "rules",
+      "evidence": "A 15-player squad with an 11-player starting XI leaves 4 substitutes.",
+      "derived": true,
+      "derivation": "Bench size derived as the official squad size (15) minus the starting XI size (11)."
+    },
+    "lineup.bench_goalkeepers": {
+      "value": 1,
+      "source": "rules",
+      "evidence": "The squad has 2 goalkeepers and the starting XI uses exactly 1 goalkeeper, leaving 1 goalkeeper on the bench.",
+      "derived": true,
+      "derivation": "Bench goalkeeper count derived from the official squad goalkeeper count (2) minus the starting goalkeeper maximum (1)."
+    },
+    "lineup.bench_outfield": {
+      "value": 3,
+      "source": "rules",
+      "evidence": "The 4-player bench contains 1 goalkeeper and therefore 3 outfield substitutes.",
+      "derived": true,
+      "derivation": "Bench outfield count derived from the bench size (4) minus the bench goalkeeper count (1)."
+    },
+    "lineup.captain_multiplier": {
+      "value": 2,
+      "source": "rules",
+      "evidence": "Your captain's score will be doubled.",
+      "derived": false
+    },
+    "lineup.vice_captain_fallback": {
+      "value": true,
+      "source": "rules",
+      "evidence": "If your captain plays no minutes in the Gameweek, the captain will be changed to the vice-captain.",
+      "derived": false
+    },
+    "transfers.unlimited_before_first_deadline": {
+      "value": true,
+      "source": "rules",
+      "evidence": "Unlimited transfers can be made at no cost until your first deadline.",
+      "derived": false
+    },
+    "transfers.free_per_gameweek": {
+      "value": 1,
+      "source": "rules",
+      "evidence": "After your first deadline you will receive 1 free transfer each Gameweek.",
+      "derived": false
+    },
+    "transfers.max_saved": {
+      "value": 5,
+      "source": "rules",
+      "evidence": "The maximum number of free transfers you can store in any Gameweek is 5.",
+      "derived": false
+    },
+    "transfers.extra_transfer_cost": {
+      "value": 4,
+      "source": "rules",
+      "evidence": "Each additional transfer you make in the same Gameweek will deduct 4 points from your total score.",
+      "derived": false
+    },
+    "transfers.max_per_gameweek": {
+      "value": 20,
+      "source": "rules",
+      "evidence": "At other times you are limited to 20 transfers in any single Gameweek.",
+      "derived": false
+    },
+    "transfers.chips_exempt_from_maximum": {
+      "value": true,
+      "source": "rules",
+      "evidence": "The 20-transfer limit does not apply when playing a Wildcard or a Free Hit chip.",
+      "derived": false
+    },
+    "chips.sets_per_season": {
+      "value": 2,
+      "source": "rules",
+      "evidence": "Managers receive two sets of chips: the first set until the Gameweek 19 deadline and the second set after that deadline.",
+      "derived": false
+    },
+    "chips.wildcard_per_set": {
+      "value": 1,
+      "source": "rules",
+      "evidence": "The Wildcard chip can be used twice a season, with the first available after the first Gameweek and the second available after the Gameweek 19 deadline.",
+      "derived": false
+    },
+    "chips.free_hit_per_set": {
+      "value": 1,
+      "source": "rules",
+      "evidence": "There will also be two Free Hit chips available during the season, one in each half of the season.",
+      "derived": false
+    },
+    "chips.triple_captain_per_set": {
+      "value": 1,
+      "source": "rules",
+      "evidence": "Managers receive two Triple Captain chips, one in the first set and one in the second set.",
+      "derived": false
+    },
+    "chips.bench_boost_per_set": {
+      "value": 1,
+      "source": "rules",
+      "evidence": "Managers receive two Bench Boost chips, one in the first set and one in the second set.",
+      "derived": false
+    },
+    "chips.only_one_per_gameweek": {
+      "value": true,
+      "source": "rules",
+      "evidence": "Only one chip can be played in a single Gameweek.",
+      "derived": false
+    },
+    "chips.free_hit_not_consecutive": {
+      "value": true,
+      "source": "rules",
+      "evidence": "The Free Hit chip cannot be played in consecutive Gameweeks.",
+      "derived": false
+    },
+    "chips.triple_captain_multiplier": {
+      "value": 3,
+      "source": "rules",
+      "evidence": "Your captain points are tripled instead of doubled in the Gameweek.",
+      "derived": false
+    },
+    "chips.triple_captain_vice_captain_fallback": {
+      "value": true,
+      "source": "faqs",
+      "evidence": "The triple points bonus will be passed to your vice-captain.",
+      "derived": false
+    },
+    "chips.triple_captain_refunded_if_unused": {
+      "value": false,
+      "source": "faqs",
+      "evidence": "If your vice-captain doesn't play either then the bonus is lost, the chip isn't returned.",
+      "derived": false
+    },
+    "scoring.appearance_under_60": {
+      "value": 1,
+      "source": "rules",
+      "evidence": "For playing up to 60 minutes: 1 point.",
+      "derived": false
+    },
+    "scoring.appearance_60_or_more": {
+      "value": 2,
+      "source": "rules",
+      "evidence": "For playing 60 minutes or more (excluding stoppage time): 2 points.",
+      "derived": false
+    },
+    "scoring.goal_goalkeeper": {
+      "value": 10,
+      "source": "rules",
+      "evidence": "For each goal scored by a goalkeeper: 10 points.",
+      "derived": false
+    },
+    "scoring.goal_defender": {
+      "value": 6,
+      "source": "rules",
+      "evidence": "For each goal scored by a defender: 6 points.",
+      "derived": false
+    },
+    "scoring.goal_midfielder": {
+      "value": 5,
+      "source": "rules",
+      "evidence": "For each goal scored by a midfielder: 5 points.",
+      "derived": false
+    },
+    "scoring.goal_forward": {
+      "value": 4,
+      "source": "rules",
+      "evidence": "For each goal scored by a forward: 4 points.",
+      "derived": false
+    },
+    "scoring.assist": {
+      "value": 3,
+      "source": "rules",
+      "evidence": "For each goal assist: 3 points.",
+      "derived": false
+    },
+    "scoring.clean_sheet_goalkeeper": {
+      "value": 4,
+      "source": "rules",
+      "evidence": "For a clean sheet by a goalkeeper or defender: 4 points.",
+      "derived": false
+    },
+    "scoring.clean_sheet_defender": {
+      "value": 4,
+      "source": "rules",
+      "evidence": "For a clean sheet by a goalkeeper or defender: 4 points.",
+      "derived": false
+    },
+    "scoring.clean_sheet_midfielder": {
+      "value": 1,
+      "source": "rules",
+      "evidence": "For a clean sheet by a midfielder: 1 point.",
+      "derived": false
+    },
+    "scoring.clean_sheet_forward": {
+      "value": 0,
+      "source": "rules",
+      "evidence": "The official scoring table awards clean-sheet points only to goalkeepers, defenders and midfielders.",
+      "derived": true,
+      "derivation": "Forward clean-sheet points derived as zero because the official scoring table gives no clean-sheet award for forwards."
+    },
+    "scoring.saves_per_point": {
+      "value": 3,
+      "source": "rules",
+      "evidence": "For every 3 shot saves by a goalkeeper: 1 point.",
+      "derived": false
+    },
+    "scoring.penalty_save": {
+      "value": 5,
+      "source": "rules",
+      "evidence": "For each penalty save: 5 points.",
+      "derived": false
+    },
+    "scoring.penalty_miss": {
+      "value": -2,
+      "source": "rules",
+      "evidence": "For each penalty miss: -2 points.",
+      "derived": false
+    },
+    "scoring.goals_conceded_per_deduction": {
+      "value": 2,
+      "source": "rules",
+      "evidence": "For every 2 goals conceded by a goalkeeper or defender: -1 point.",
+      "derived": false
+    },
+    "scoring.yellow_card": {
+      "value": -1,
+      "source": "rules",
+      "evidence": "For each yellow card: -1 point.",
+      "derived": false
+    },
+    "scoring.red_card": {
+      "value": -3,
+      "source": "rules",
+      "evidence": "For each red card: -3 points.",
+      "derived": false
+    },
+    "scoring.red_card_includes_yellow_card": {
+      "value": true,
+      "source": "rules",
+      "evidence": "Red card deductions include any points deducted for yellow cards.",
+      "derived": false
+    },
+    "scoring.own_goal": {
+      "value": -2,
+      "source": "rules",
+      "evidence": "For each own goal: -2 points.",
+      "derived": false
+    },
+    "scoring.defensive_contribution_defender_threshold": {
+      "value": 10,
+      "source": "rules",
+      "evidence": "Any defender who reaches an accumulative total of 10 or more clearances, blocks, interceptions and tackles in a single match earns 2 points.",
+      "derived": false
+    },
+    "scoring.defensive_contribution_midfielder_forward_threshold": {
+      "value": 12,
+      "source": "rules",
+      "evidence": "Any midfielder or forward who reaches an accumulative total of 12 or more clearances, blocked shots, interceptions, tackles and recoveries earns 2 points.",
+      "derived": false
+    },
+    "scoring.defensive_contribution_points": {
+      "value": 2,
+      "source": "rules",
+      "evidence": "Reaching the defensive-contribution threshold earns 2 points.",
+      "derived": false
+    },
+    "scoring.defensive_contribution_capped": {
+      "value": true,
+      "source": "rules",
+      "evidence": "Defensive contribution points do not stack; a defender does not earn 4 points for reaching the threshold twice.",
+      "derived": false
+    }
+  }
+}
