@@ -1,7 +1,7 @@
 ---
 id: 001
 title: Prediction model adapter (load XGBoost model, produce predictions)
-status: open
+status: blocked
 owner: agent
 priority: 2
 depends_on: []
@@ -129,3 +129,23 @@ work.
 
 ## Answers (round 1, from the human, 2026-12-06 21:31:01)
 Q1: A,Q2:A,Q3:A,Q4:A,Q5:A,Q6:A,Q7:A,Q8:A
+
+## Questions
+
+Round 2. The approved design (Q8 A) requires an infrastructure adapter that loads the existing
+`best_fpl_xgboost_model.json` artifact and performs real XGBoost inference. That needs the `xgboost`
+runtime library, but `xgboost` is not declared in `pyproject.toml`/`uv.lock` and is not installed in
+the environment. Both dependency files are protected, and the brief prohibits adding dependencies
+without human approval, so no production code or tests have been written for this round. The schema
+answers Q1-Q8 do not authorise a dependency change.
+
+### Q9. May the project add the XGBoost runtime dependency?
+
+The artifact is XGBoost model version `[3, 4, 1]` with `num_feature=170` and objective
+`reg:squarederror`. Loading it and calling `predict` cannot be verified without the `xgboost`
+library; hand-writing an inference engine would introduce a second, unapproved implementation.
+
+- A. Approve adding `xgboost` (a version compatible with the 3.4.1 artifact, for example `xgboost>=3.4,<4`) to `pyproject.toml` and `uv.lock`, and allow installing it for tests. Consequence: the adapter can load the artifact and run the approved inference path, and the driver must accept the protected dependency change.
+- B. Keep dependencies unchanged and narrow this issue to the application port plus artifact/schema validation, deferring inference to a follow-up issue. Consequence: no predictions are produced in this increment, so the issue goal and answer Q8 A are only partly met.
+- C. Install `xgboost` into the local environment without declaring it. Consequence: tests may pass locally but the build is not reproducible and CI reliability and dependency auditing would drift.
+- Recommendation: A - answer Q8 A explicitly requires real XGBoost inference, and only a declared, approval-recorded dependency keeps the adapter reproducible and verifiable.
