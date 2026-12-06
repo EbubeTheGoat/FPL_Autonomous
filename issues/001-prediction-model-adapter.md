@@ -1,7 +1,7 @@
 ---
 id: 001
 title: Prediction model adapter (load XGBoost model, produce predictions)
-status: open
+status: blocked
 owner: agent
 priority: 2
 depends_on: []
@@ -26,3 +26,103 @@ point predictions for the eligible player seasons, feeding `create_prediction_ru
 ## Out of scope
 - Retraining the model.
 - Persisting prediction runs (issue 002).
+
+## Questions
+
+The adapter's input feature schema and output schema must be agreed and recorded before implementation
+(acceptance criterion 1). `IMPLEMENTATION.md` still lists "Prediction model adapter input/output schema
+and artifact lifecycle" under "Pending architectural decisions", and the repository contains no
+training pipeline, feature-engineering code or schema document. The artifact itself declares 170
+ordered feature names, but not how each value is derived. These questions therefore block
+implementation; no production code or tests have been written.
+
+### Q1. What is the authoritative feature-engineering specification?
+
+The artifact's 170 features include one-hot team and position columns, `index`, `GW`, `was_home_*`,
+26 statistics with `_l1`, `_r3`, `_r5`, `_s3`, `_s5` windows, three `_ewm` features and
+`pts_per_90_r5`. Nothing in the repository defines the window, EWM, per-90 formulas, or how short
+history is handled, and guessing them would silently invalidate predictions.
+
+- A. The human supplies the original training/feature-engineering code or a written definition of every field, including minimum-history behaviour. Consequence: the adapter and later feature assembly can reproduce training exactly; no semantics are guessed.
+- B. The agent records a proposed schema inferred from the names (`l1` = last gameweek, `rN` = rolling mean, `sN` = rolling sum, `ewm` = exponentially weighted mean) and implements it. Consequence: feature order matches, but formulas may differ from training and predictions would be untrustworthy.
+- C. Defer inference: this issue only loads and validates the artifact and exposes the model port. Consequence: no predictions this increment; the issue goal moves to a follow-up.
+- Recommendation: A - only the original definition can establish that inference matches training, and guessing formulas is prohibited by `AGENTS.md`.
+
+### Q2. How should the `index` feature be supplied at inference time?
+
+`index` is the artifact's first feature and appears to be a monotonic training-row identifier with no
+FPL meaning. Tree splits on it could encode season/era rather than player skill, and the inference value
+materially affects output.
+
+- A. Supply a fixed `0` for every inference row and record the assumption. Consequence: outputs are deterministic and batch-independent, but any learned reliance on `index` is arbitrary.
+- B. Supply each row's 0-based position in the inference batch. Consequence: the same player can receive different predictions depending on batch size and order.
+- C. Treat the artifact as unsuitable for production until retrained without `index`. Consequence: blocks this issue's prediction goal; retraining is explicitly out of scope.
+- Recommendation: A - it keeps predictions deterministic within the existing artifact, while documenting the known risk.
+
+### Q3. How should current clubs be encoded into the artifact's `team_*` columns?
+
+The artifact has 28 `team_*` columns, including duplicates and obsolete names (`Ipswich` and
+`Ipswich Town`, `Luton`, `Sheffield Utd`, `Hull City`, `Coventry City`). Current clubs are modelled as
+`Club` with official FPL identifiers, so names may not match exactly and newly promoted clubs may have
+no training column.
+
+- A. The human supplies an explicit club-to-training-column mapping; any unmapped current club gets all-zero team columns and the gap is recorded. Consequence: encoding is deterministic and auditable, with no silent fuzzy matching.
+- B. Normalise and alias club names automatically, with all-zero columns for unknown clubs. Consequence: convenient, but a current club could be mapped to the wrong historical column.
+- C. Fail inference when any club has no exact training column. Consequence: renamed or promoted clubs cannot be predicted until a mapping is supplied.
+- Recommendation: A - an explicit mapping is the only option that avoids silently encoding a club as another club.
+
+### Q4. How should the three required statistics that the domain does not model be sourced?
+
+The model requires `clearances_blocks_interceptions`, `recoveries` and `tackles` for all five windows
+(15 features), but `PlayerGameweekStats` and the `element-summary` extractor do not model them. The
+captured 2026/27 `history` payload does expose all three, while accepted ADR 001 describes the current
+statistic set as the complete official performance record.
+
+- A. Extend `PlayerGameweekStats` and the extractor to model these three official fields, with new tests and an update to ADR 001. Consequence: real values feed the model; scope widens slightly and the accepted statistic set changes.
+- B. Feed `0` for these 15 features and record the limitation. Consequence: model inputs are knowingly wrong for players who record these actions, degrading predictions.
+- C. Block inference until a separate issue extends the statistic set. Consequence: this issue ships artifact loading and validation only.
+- Recommendation: A - the official source exposes the fields, so real values are available and zero-filling would contradict the "missing features fail explicitly" criterion.
+
+### Q5. Where should the target gameweek's `was_home` value come from?
+
+The model requires `was_home_False` and `was_home_True`, but ADR 001 deliberately excludes fixture
+context (`was_home`, `opponent_team`, `kickoff_time`) from `PlayerGameweekStats`. A `Fixture` domain
+entity exists, but fixture persistence and the unresolved fixture-result/difficulty representation
+(issue 003) are not available.
+
+- A. The adapter accepts `was_home` as an explicit per-player-season input from the caller; feature assembly (issue 020) resolves it later. Consequence: the adapter stays focused and testable, with no new fixture modelling.
+- B. The adapter resolves `was_home` from stored `Fixture` records itself. Consequence: requires fixture persistence and team-to-club lookup that do not exist yet, expanding scope.
+- C. Defer prediction until fixture results and difficulty (issue 003) are resolved. Consequence: blocks this issue's prediction goal.
+- Recommendation: A - fixture context is an input concern for feature assembly, not something the model adapter should invent.
+
+### Q6. What exact output schema should the adapter return?
+
+`PlayerPrediction` stores one finite `float` predicted-points value per player season and target
+gameweek, and explicitly allows negative points. XGBoost regression outputs unrounded floats.
+
+- A. Return one finite, unrounded `float` per supplied player season for the target gameweek; negative values are allowed. Consequence: matches the existing domain exactly and preserves expected value for optimisation.
+- B. Round each value to 2 decimal places. Consequence: loses precision with no approved business reason.
+- C. Round to the nearest whole point. Consequence: loses expected-value information the optimiser needs.
+- Recommendation: A - no business rule authorises rounding, and the existing aggregate already accepts finite floats including negatives.
+
+### Q7. How should the model artifact path and model version identity work?
+
+`best_fpl_xgboost_model.json` is an XGBoost 3.4.1 JSON model with 170 features and 100 trees, with no
+version or provenance metadata. `ARCHITECTURE.md` requires a configurable artifact path, and
+`ModelVersion` requires a stable identifier.
+
+- A. Require `FPL_PREDICTION_MODEL_PATH` (no hardcoded fallback) and derive the model version as `xgboost-sha256:<first 12 hex>` from the file bytes. Consequence: configurable path and deterministic provenance; deployment must set the variable.
+- B. Package the artifact under `src/fpl/data/models/` and add a sidecar metadata JSON with a human-readable version and checksum. Consequence: explicit version string, but adds a new file format and packaging step.
+- C. Let the caller supply both the path and the `ModelVersion` string; the adapter validates only readability and feature order. Consequence: no artifact change, but provenance depends on caller honesty.
+- Recommendation: A - it satisfies the configurable-path requirement and ties provenance to the exact bytes without a new metadata format.
+
+### Q8. What belongs in this increment?
+
+The issue goal covers loading the model and producing predictions, but feature assembly and eligible
+player selection are separately proposed as issue 020 and depend on unresolved ingestion/persistence
+work.
+
+- A. This issue: an application port plus an infrastructure XGBoost adapter that validates the exact 170-feature schema and performs inference over a caller-supplied complete feature matrix, returning per-player-season predictions for `create_prediction_run`. Feature derivation, eligible-player selection and persistence stay in issues 020 and 002. Consequence: a coherent, testable increment that does not guess feature assembly.
+- B. Include feature assembly from stored football data now. Consequence: depends on unresolved ingestion (017/019) and Q1 semantics, so it cannot be completed reliably.
+- C. Limit this issue to artifact loading, validation and schema exposure; no inference. Consequence: smallest increment, but it does not meet the issue goal.
+- Recommendation: A - it delivers the adapter and its contract without pulling unresolved upstream work into this issue.
