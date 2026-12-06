@@ -1,7 +1,7 @@
 ---
 id: 010
 title: Ingest official element-summary history into PlayerGameweekStats
-status: proposed
+status: open
 owner: agent
 priority: 2
 depends_on: [006]
