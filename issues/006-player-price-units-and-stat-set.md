@@ -1,7 +1,7 @@
 ---
 id: 006
 title: Define PlayerSeason price units and the full player statistic set
-status: blocked
+status: open
 owner: agent
 priority: 1
 depends_on: []
@@ -27,7 +27,7 @@ Remove two documented ambiguities in the football-data domain: the unit and repr
 - Persistence of these entities.
 - Changing scoring rules.
 
-## Questions
+## Questions (round 1, answered)
 
 No `## Answers` section exists yet. Both matters are listed as unresolved under "Pending
 architectural decisions" in `IMPLEMENTATION.md`, and the acceptance criteria require the decisions
@@ -82,3 +82,11 @@ Recommendation: A — it is organised by player and season and matches the exist
 - C. Add a separate ingestion-batch provenance entity linked to the statistics records.
 
 Recommendation: A — `DataSnapshot` already carries provider, cutoff and quality, so per-row metadata would duplicate it.
+
+## Answers (round 1, from the human, 2026-12-06 12:19:08)
+Q1: A ??? PlayerSeason.price stays a Decimal in millions of pounds (??m), quantised to exactly one decimal place (Decimal("7.5") = ??7.5m). Document the unit; do not change the public field type.
+Q2: A ??? Exact tenths only. API now_cost/10 converts to Decimal ??m; converting back requires an exact multiple of 0.1; reject negative, zero, non-finite and sub-0.1 values.
+Q3: A ??? Current market price only on PlayerSeason. Purchase and selling prices are owner-specific and belong to squad/team state (BR-015).
+Q4: A ??? Model the complete official per-gameweek performance set from element-summary history: total_points, minutes, goals_scored, assists, clean_sheets, goals_conceded, own_goals, penalties_saved, penalties_missed, yellow_cards, red_cards, saves, bonus, bps, influence, creativity, threat, ict_index, starts, expected_goals, expected_assists, expected_goal_involvements, expected_goals_conceded, plus defensive_contribution where the official API exposes it.
+Q5: A ??? element-summary/{player_id} history array is the canonical source for per-gameweek statistics; double gameweeks are aggregated per the existing natural key.
+Q6: A ??? Record the source endpoint and field mapping in the accepted ADR and rely on the existing DataSnapshot for retrieval provenance; add no per-row provenance fields.
