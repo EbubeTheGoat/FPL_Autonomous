@@ -1,7 +1,7 @@
 ---
 id: 002
 title: Prediction run persistence contract and schema
-status: open
+status: done
 owner: agent
 priority: 2
 depends_on: []
@@ -12,11 +12,11 @@ Store and retrieve completed `PredictionRun` records (with their `DataSnapshot` 
 runs can be reused by optimisation.
 
 ## Acceptance criteria
-- [ ] A repository port and unit-of-work usage consistent with the approved season-rules decisions
+- [x] A repository port and unit-of-work usage consistent with the approved season-rules decisions
       (one repository per aggregate responsibility; workflows own transactions).
-- [ ] SQLAlchemy adapter plus an Alembic migration, tested on SQLite; opt-in PostgreSQL test following
+- [x] SQLAlchemy adapter plus an Alembic migration, tested on SQLite; opt-in PostgreSQL test following
       the existing pattern in `tests/integration/`.
-- [ ] Completed runs are immutable once stored; history is never silently overwritten.
+- [x] Completed runs are immutable once stored; history is never silently overwritten.
 
 ## Context
 - `IMPLEMENTATION.md`: "Prediction persistence contract and schema" is UNRESOLVED.
@@ -150,3 +150,25 @@ leaving the already-approved Unit 14 generation service unchanged avoids re-open
 
 ## Answers (round 1, from the human, 2026-12-06 21:37:47)
 Q1: A,Q2:A,Q3:A,Q4:A,Q5:A,Q6:A,Q7:A,Q8:A
+
+## Agent log
+- Read AGENTS.md, IMPLEMENTATION.md, issue, DOMAIN/CONTRACTS/USE_CASES context in codebase, existing season-rules persistence pattern (ports, memory, SQLAlchemy repo/UoW/models, migration, tests) and prediction domain/application.
+- Triage: READY. The human answered Q1-Q8 (A) on 2026-12-06 21:37:47; no new blocking decision remained.
+- Plan (small increment): add prediction-run repository port + PredictionRunUnitOfWork port; add `store_prediction_run` workflow; add in-memory adapter; add SQLAlchemy models/repo/UoW + Alembic migration 0002; tests first (red) then implement.
+- Tests added (new files only): `tests/unit/application/test_prediction_run_storage.py`, `tests/unit/infrastructure/test_in_memory_prediction_runs.py`, `tests/unit/infrastructure/test_sqlalchemy_prediction_runs.py`, `tests/unit/infrastructure/test_sqlalchemy_prediction_runs_migration.py`, `tests/integration/test_postgresql_prediction_runs.py`.
+- RED phase (before implementation): `python -m pytest -q tests/unit/application/test_prediction_run_storage.py tests/unit/infrastructure/test_in_memory_prediction_runs.py` => 2 collection errors: `ModuleNotFoundError: No module named 'fpl.application.prediction_runs'` and `ImportError: cannot import name 'PredictionRunNotFound' from 'fpl.domain.predictions'` (expected missing symbols/modules).
+- Implementation (minimal): domain `PredictionRunNotFound`/`PredictionRunVersionConflict`; `PredictionRunRepository` port (get/latest_for_gameweek/list_for_gameweek/add); `PredictionRunUnitOfWork` port; `store_prediction_run` use case (append+commit, create_prediction_run unchanged); in-memory prediction-run repo/UoW; SQLAlchemy `prediction_runs`+`player_predictions` rows (embedded snapshot fields, UUID ids, no FKs to missing aggregates), repo+UoW; Alembic migration `0002_prediction_runs`; exported SQLAlchemy prediction UoW from database package. Recorded ADR `docs/DECISIONS/002-prediction-run-persistence.md`.
+- Commands/results:
+  - `python -m pytest -q tests/unit/application/test_prediction_run_storage.py tests/unit/infrastructure/test_in_memory_prediction_runs.py` => 12 passed.
+  - `python -m pytest -q tests/unit/infrastructure/test_sqlalchemy_prediction_runs.py` => 6 passed.
+  - `python -m pytest -q tests/unit/infrastructure/test_sqlalchemy_prediction_runs_migration.py` => 1 passed.
+  - `python -m pytest -q tests/unit/infrastructure/test_sqlalchemy_prediction_runs.py tests/unit/application/test_prediction_run_storage.py tests/unit/infrastructure/test_in_memory_prediction_runs.py` => 18 passed.
+  - `python -m pytest -q` => 740 passed, 10 skipped, 1 warning in 15.71s (skips are existing opt-in live FPL/PG tests; new PG prediction-runs test also skips without env).
+  - `python -m ruff check ...` (touched files) => All checks passed (after autofix/format).
+  - `python -m ruff format --check ...` (touched files) => passed after formatting.
+  - `python -m compileall -q ...` (touched files) => passed.
+  - `.\.venv\Scripts\python.exe -m pyright ...` (touched files) => 0 errors, 0 warnings, 0 informations.
+- Limitations: opt-in PostgreSQL integration for prediction runs not executed here (no `FPL_POSTGRES_INTEGRATION`/`FPL_TEST_DATABASE_URL`); test added following existing pattern. `PredictionRun` aggregate still allows missing snapshot for protected-test compatibility; persistence stores nullable snapshot fields. No cross-aggregate UoW; no FK constraints to future gameweek/player_seasons tables (per approved scope).
+
+## Gate result (written by the driver)
+Independent quality gate PASSED at 2026-12-06 21:59:11 after 1 attempt(s).

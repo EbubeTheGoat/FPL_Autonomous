@@ -16,6 +16,7 @@ from sqlalchemy import (
     JSON,
     CheckConstraint,
     DateTime,
+    Float,
     ForeignKeyConstraint,
     Integer,
     String,
@@ -114,3 +115,71 @@ class SeasonRulesValidationFailureRow(Base):
     reason: Mapped[str] = mapped_column(Text, nullable=False)
     attempted_version: Mapped[int | None] = mapped_column(Integer)
     payload_fingerprint: Mapped[str | None] = mapped_column(String(128))
+
+
+class PredictionRunRow(Base):
+    """One immutable prediction run."""
+
+    __tablename__ = "prediction_runs"
+    __table_args__ = (
+        CheckConstraint(
+            "data_snapshot_id IS NULL OR ("
+            "data_provider IS NOT NULL AND "
+            "snapshot_retrieved_at IS NOT NULL AND "
+            "snapshot_data_cutoff IS NOT NULL AND "
+            "dataset_version IS NOT NULL AND "
+            "data_quality IS NOT NULL"
+            ")",
+            name="ck_prediction_runs_snapshot_complete",
+        ),
+    )
+
+    id: Mapped[UUID] = mapped_column(Uuid, primary_key=True)
+    target_gameweek_id: Mapped[UUID] = mapped_column(Uuid, nullable=False, index=True)
+    model_version: Mapped[str] = mapped_column(String(128), nullable=False)
+    data_cutoff: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
+    prediction_timestamp: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        index=True,
+    )
+    data_snapshot_id: Mapped[UUID | None] = mapped_column(Uuid)
+    data_provider: Mapped[str | None] = mapped_column(String(128))
+    snapshot_retrieved_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True)
+    )
+    snapshot_data_cutoff: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True)
+    )
+    dataset_version: Mapped[str | None] = mapped_column(String(256))
+    data_quality: Mapped[str | None] = mapped_column(String(32))
+
+    predictions: Mapped[list["PlayerPredictionRow"]] = relationship(
+        back_populates="run",
+        cascade="all, delete-orphan",
+        order_by="PlayerPredictionRow.position",
+    )
+
+
+class PlayerPredictionRow(Base):
+    """One predicted points value within a prediction run."""
+
+    __tablename__ = "player_predictions"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["run_id"],
+            ["prediction_runs.id"],
+            ondelete="CASCADE",
+        ),
+        CheckConstraint("position >= 0", name="ck_player_predictions_position"),
+    )
+
+    run_id: Mapped[UUID] = mapped_column(Uuid, primary_key=True)
+    player_season_id: Mapped[UUID] = mapped_column(Uuid, primary_key=True)
+    gameweek_id: Mapped[UUID] = mapped_column(Uuid, nullable=False)
+    predicted_points: Mapped[float] = mapped_column(Float, nullable=False)
+    position: Mapped[int] = mapped_column(Integer, nullable=False)
+
+    run: Mapped[PredictionRunRow] = relationship(back_populates="predictions")

@@ -33,6 +33,14 @@ class IncompletePredictionRun(PredictionError):
     """Raised when an incomplete prediction run would be published."""
 
 
+class PredictionRunNotFound(PredictionError):
+    """Raised when a stored prediction run cannot be found."""
+
+
+class PredictionRunVersionConflict(PredictionError):
+    """Raised when a prediction run would overwrite existing history."""
+
+
 @dataclass(frozen=True)
 class ModelVersion:
     """Identifies the prediction model used to generate predictions."""

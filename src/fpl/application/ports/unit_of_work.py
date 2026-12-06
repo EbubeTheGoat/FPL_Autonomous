@@ -1,10 +1,11 @@
-"""Transaction boundary port for application workflows."""
+﻿"""Transaction boundary port for application workflows."""
 
 from __future__ import annotations
 
 from types import TracebackType
 from typing import Protocol, Self
 
+from fpl.application.ports.prediction_runs import PredictionRunRepository
 from fpl.application.ports.season_rules import (
     SeasonRulesRepository,
     SeasonRulesValidationFailureRepository,
@@ -52,4 +53,13 @@ class SeasonRulesUnitOfWork(UnitOfWork, Protocol):
     @property
     def validation_failures(self) -> SeasonRulesValidationFailureRepository:
         """The validation-failure audit repository."""
+        ...
+
+
+class PredictionRunUnitOfWork(UnitOfWork, Protocol):
+    """A transaction that exposes the prediction-run repository."""
+
+    @property
+    def prediction_runs(self) -> PredictionRunRepository:
+        """The immutable prediction-run repository."""
         ...

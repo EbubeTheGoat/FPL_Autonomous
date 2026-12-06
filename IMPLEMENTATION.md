@@ -2,7 +2,7 @@
 
 ## Current phase
 
-Application implementation. Completed units: accounts domain model, prediction domain aggregate, football-data identity and relationship foundation, prediction provenance, versioned season rules, season-rules persistence contracts, hybrid rules retrieval/publication, the HTTP transport for the official bootstrap endpoint, the production FPL API runtime, the reviewed production 2026/27 season-rules supplement bundle, the live supplement publication path, explicit data freshness policies, the prediction application service, and the defined player price units and official per-gameweek statistic set.
+Application implementation. Completed units: accounts domain model, prediction domain aggregate, football-data identity and relationship foundation, prediction provenance, versioned season rules, season-rules persistence contracts, hybrid rules retrieval/publication, the HTTP transport for the official bootstrap endpoint, the production FPL API runtime, the reviewed production 2026/27 season-rules supplement bundle, the live supplement publication path, explicit data freshness policies, the prediction application service, the defined player price units and official per-gameweek statistic set, and prediction-run persistence (append-only repository/UoW + SQLAlchemy migration, issue 002).
 
 ## Implemented units
 
@@ -233,6 +233,7 @@ Tests were written first and initially failed to collect because the module did 
 - Environment-driven PostgreSQL configuration that separates the direct migration URL from the pooled runtime URL, normalises the psycopg 3 driver and rejects insecure remote connections.
 - Explicit freshness policy with approved safety-first thresholds for execution, optimisation and historical analysis, failing closed on stale, missing or unverifiable data.
 - Prediction application service that requires data provenance, enforces an explicit freshness policy and validates exact eligible-player coverage before returning an immutable run.
+- Prediction-run persistence (issue 002): append-only PredictionRunRepository + separate PredictionRunUnitOfWork ports, store_prediction_run workflow, in-memory and SQLAlchemy adapters, Alembic 0002 migration (prediction_runs + player_predictions), SQLite-tested; opt-in PostgreSQL integration test added (not run).
 - Explicit player price unit (`Decimal` GBP millions, one decimal place), fail-closed official API conversion and the complete official per-gameweek statistic set.
 - Offline-testable `element-summary/{player_id}` history adapter that maps and aggregates official records into `PlayerGameweekStats`, with exact payload-path errors and an opt-in live check.
 - Opt-in live integration check against the official endpoint, skipped by default so ordinary tests remain offline.
@@ -322,7 +323,7 @@ The identity, club, gameweek-deadline, uniqueness, SeasonRules versioning, predi
 - Scheduled polling and gameweek-transition triggers. The safety-first freshness thresholds and the 24-hour default polling interval are approved; the scheduler, job-queue technology and transition-detection details remain unresolved.
 - Fixture result and difficulty representation.
 - Prediction model adapter input/output schema and artifact lifecycle. The application service validates already-produced predictions but does not call a model.
-- Prediction persistence contract and schema, including completed-run storage and retrieval for reuse.
+- Prediction persistence contract and schema, including completed-run storage and retrieval for reuse. (Partially implemented by issue 002: append-only PredictionRunRepository + PredictionRunUnitOfWork ports, store_prediction_run workflow, SQLAlchemy/in-memory adapters, Alembic 0002 migration, SQLite/PG-pattern tests; run-validity/selection policy and cross-aggregate UoW remain unresolved.)
 - Production database schema for aggregates other than `SeasonRules`. PostgreSQL and SQLAlchemy are approved, and the season-rules adapter, provenance tables, audit-failure table and Alembic migration now exist; the remaining aggregate schemas are not designed yet.
 - Authentication flow and account-specific repository method signatures for account application services.
 - Production User-Agent contact identity. The runtime requires and validates a contact, but no approved deployment contact value exists yet.
