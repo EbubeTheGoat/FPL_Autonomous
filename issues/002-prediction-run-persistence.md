@@ -1,7 +1,7 @@
 ---
 id: 002
 title: Prediction run persistence contract and schema
-status: blocked
+status: open
 owner: agent
 priority: 2
 depends_on: []
@@ -27,7 +27,7 @@ runs can be reused by optimisation.
 - The model adapter (issue 001).
 - Any schema for other aggregates.
 
-## Questions
+## Questions (round 1, answered)
 
 `IMPLEMENTATION.md` still lists "Prediction persistence contract and schema" under
 "Pending architectural decisions", the issue itself says it is UNRESOLVED, and there is no
@@ -147,3 +147,6 @@ responsibility; workflows own transactions".
 
 Recommendation: A — CONTRACTS 4.3 names persistence as a side effect of generating predictions while
 leaving the already-approved Unit 14 generation service unchanged avoids re-opening it.
+
+## Answers (round 1, from the human, 2026-12-06 21:37:47)
+Q1: A,Q2:A,Q3:A,Q4:A,Q5:A,Q6:A,Q7:A,Q8:A

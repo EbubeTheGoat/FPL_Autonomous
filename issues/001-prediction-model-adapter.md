@@ -1,7 +1,7 @@
 ---
 id: 001
 title: Prediction model adapter (load XGBoost model, produce predictions)
-status: blocked
+status: open
 owner: agent
 priority: 2
 depends_on: []
@@ -27,7 +27,7 @@ point predictions for the eligible player seasons, feeding `create_prediction_ru
 - Retraining the model.
 - Persisting prediction runs (issue 002).
 
-## Questions
+## Questions (round 1, answered)
 
 The adapter's input feature schema and output schema must be agreed and recorded before implementation
 (acceptance criterion 1). `IMPLEMENTATION.md` still lists "Prediction model adapter input/output schema
@@ -126,3 +126,6 @@ work.
 - B. Include feature assembly from stored football data now. Consequence: depends on unresolved ingestion (017/019) and Q1 semantics, so it cannot be completed reliably.
 - C. Limit this issue to artifact loading, validation and schema exposure; no inference. Consequence: smallest increment, but it does not meet the issue goal.
 - Recommendation: A - it delivers the adapter and its contract without pulling unresolved upstream work into this issue.
+
+## Answers (round 1, from the human, 2026-12-06 21:31:01)
+Q1: A,Q2:A,Q3:A,Q4:A,Q5:A,Q6:A,Q7:A,Q8:A

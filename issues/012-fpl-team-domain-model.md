@@ -1,7 +1,7 @@
 ---
 id: 012
 title: FPLTeam aggregate domain model (squad, lineup, budget, captain, chips)
-status: blocked
+status: open
 owner: agent
 priority: 2
 depends_on: []
@@ -22,7 +22,7 @@ DOMAIN.md (FPLTeam aggregate, Squad, Lineup, Budget, FreeTransferBalance, ChipSt
 ## Out of scope
 - No FPL API sync, no persistence schema, no optimisation/planning.
 
-## Questions
+## Questions (round 1, answered)
 
 The aggregate cannot be modelled correctly without settling the owner-specific price/budget
 semantics, the free-transfer and chip-state shape, and the bench ordering rule. `docs/ROADMAP.md`
@@ -96,3 +96,6 @@ Recommendation: A — it avoids inventing an undefined field and keeps `FPLTeam`
 - C. No season on `FPLTeam`; callers pass the applicable `SeasonRuleSet` to every validation.
 
 Recommendation: A — it reconciles the persistent identity and "one FPLTeam per FPLAccount" rule with season-specific squad rules; B conflicts with `DOMAIN.md` 5.1 and C makes season/rule mismatches easy.
+
+## Answers (round 1, from the human, 2026-12-06 21:38:03)
+Q1: A,Q2:A,Q3:A,Q4:A,Q5:A,Q6:A,Q7:A,Q8:A
