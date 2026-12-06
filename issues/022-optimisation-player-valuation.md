@@ -1,7 +1,7 @@
 ---
 id: 022
 title: Player valuation and planning-horizon heuristic
-status: open
+status: escalated
 owner: agent
 priority: 2
 depends_on: []
