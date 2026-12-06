@@ -336,3 +336,7 @@ The identity, club, gameweek-deadline, uniqueness, SeasonRules versioning, predi
 5. Implement fixture results and difficulty representation after their representation is approved.
 6. Resolve the authentication flow and account-specific repository signatures before implementing account application services.
 7. Build persistence and the identity/orchestration layer for `PlayerGameweekStats` now that issue 010's retrieval and mapping adapter exists; decide when to run it as part of scheduled polling.
+
+## Roadmap
+
+- docs/ROADMAP.md (2026-12-06, issue 011) maps every USE_CASES.md use case and every capability named in ARCHITECTURE.md/AGENTS.md to implemented/partial/missing with evidence. It also lists proposed follow-up issues (012-046) for the gaps; existing open issues 001-005 and 007-009 remain canonical and were not duplicated. Use it to pick the next approved, decision-unblocked increment.
