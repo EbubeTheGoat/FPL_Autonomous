@@ -1,7 +1,7 @@
 ---
 id: 001
 title: Prediction model adapter (load XGBoost model, produce predictions)
-status: blocked
+status: open
 owner: agent
 priority: 2
 depends_on: []
@@ -130,7 +130,7 @@ work.
 ## Answers (round 1, from the human, 2026-12-06 21:31:01)
 Q1: A,Q2:A,Q3:A,Q4:A,Q5:A,Q6:A,Q7:A,Q8:A
 
-## Questions
+## Questions (round 2, answered)
 
 Round 2. The approved design (Q8 A) requires an infrastructure adapter that loads the existing
 `best_fpl_xgboost_model.json` artifact and performs real XGBoost inference. That needs the `xgboost`
@@ -149,3 +149,6 @@ library; hand-writing an inference engine would introduce a second, unapproved i
 - B. Keep dependencies unchanged and narrow this issue to the application port plus artifact/schema validation, deferring inference to a follow-up issue. Consequence: no predictions are produced in this increment, so the issue goal and answer Q8 A are only partly met.
 - C. Install `xgboost` into the local environment without declaring it. Consequence: tests may pass locally but the build is not reproducible and CI reliability and dependency auditing would drift.
 - Recommendation: A - answer Q8 A explicitly requires real XGBoost inference, and only a declared, approval-recorded dependency keeps the adapter reproducible and verifiable.
+
+## Answers (round 2, from the human, 2026-12-06 22:31:57)
+A
