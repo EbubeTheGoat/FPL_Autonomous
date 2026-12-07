@@ -1,7 +1,7 @@
 ---
 id: 001
 title: Prediction model adapter (load XGBoost model, produce predictions)
-status: open
+status: in_progress
 owner: agent
 priority: 2
 depends_on: []
