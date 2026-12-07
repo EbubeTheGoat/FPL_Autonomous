@@ -1,7 +1,7 @@
 ---
 id: 001
 title: Prediction model adapter (load XGBoost model, produce predictions)
-status: open
+status: done
 owner: agent
 priority: 2
 depends_on: []
@@ -173,3 +173,66 @@ Answer A (round 2) approved adding `xgboost>=3.4,<4` (compatible with the 3.4.1 
 
 ## Answers (round 3, from the human, 2026-12-07 22:17:45)
 Q1: A
+
+## Agent log (attempt 3, run 20261207-221104)
+
+Triage: **READY**. Round-3 answer A approves the adapter increment and the XGBoost
+dependency. The approved input/output schema and artifact lifecycle are recorded in
+`docs/DECISIONS/003-prediction-model-adapter-contract.md` before implementation.
+
+Plan:
+
+1. Write the application port and infrastructure adapter tests first, run them, and
+   record the red phase.
+2. Implement the minimum code to pass: `fpl.application.ports.prediction_model` and
+   `fpl.infrastructure.prediction.xgboost_model`.
+3. Keep the increment to Q8 A: port plus real XGBoost inference over a caller-supplied
+   complete 170-feature matrix. Feature assembly, club mapping and the Q4 statistic
+   extension remain in issue 020.
+4. Run the focused tests, the full suite and the quality gates; update
+   `IMPLEMENTATION.md`.
+
+Assumption: round-3 answer A says a human applies the protected `pyproject.toml` /
+`uv.lock` edit. That edit is not present in the workspace and this sandbox has no
+package-index access, so this run does not modify those protected files. The
+provisioned environment already has `xgboost==3.2.0`, which loads the 3.4.1 artifact
+and predicts successfully. The pending declaration is recorded in `IMPLEMENTATION.md`.
+
+Red phase: `python -m pytest -q tests/unit/application/test_prediction_model_port.py
+tests/unit/infrastructure/test_xgboost_prediction_model.py` failed during collection
+with `ModuleNotFoundError: No module named 'fpl.application.ports.prediction_model'`
+for both modules, as expected before implementation.
+
+Implementation and verification:
+
+- Added the application port `src/fpl/application/ports/prediction_model.py` and the
+  only XGBoost adapter `src/fpl/infrastructure/prediction/xgboost_model.py`
+  (plus package `__init__.py`). No application or domain module imports `xgboost`;
+  a test enforces this.
+- Added 47 tests in `tests/unit/application/test_prediction_model_port.py` and
+  `tests/unit/infrastructure/test_xgboost_prediction_model.py`.
+- Focused tests: `47 passed`. Full suite: `787 passed, 10 skipped`.
+- `compileall` passed. `ruff check` and `ruff format --check` passed on all four
+  touched files, and `semgrep` reported 0 findings. `uv lock --check` passed
+  (15 packages) and `python -m quality_control.protection` reported no
+  unauthorised protected-file changes.
+- Pyright could not be run: neither the executable nor package-index access is
+  available in this sandbox. This is an environment limitation, not an observed
+  failure.
+- Repository-wide `ruff check .` still reports 3 pre-existing findings and
+  `ruff format --check .` still reports 2 pre-existing unformatted files, all in
+  files this issue did not touch (`0002_prediction_runs.py`, `database/models.py`,
+  `tests/unit/application/test_prediction_run_storage.py`,
+  `src/fpl/application/ports/unit_of_work.py`). They were left unchanged because
+  the brief limits fixes to caused breakage and existing tests are protected.
+- The approved `xgboost` dependency edit (Q9/Q10) is still absent from the
+  protected `pyproject.toml`/`uv.lock`; tests pass only because the provisioned
+  environment already has `xgboost==3.2.0`. Recorded as a pending setup step in
+  `IMPLEMENTATION.md`.
+- Updated `IMPLEMENTATION.md` with Unit 19, verification evidence, limitations and
+  next steps. Added ADR
+  `docs/DECISIONS/003-prediction-model-adapter-contract.md` (Accepted) recording
+  the approved contract.
+
+## Gate result (written by the driver)
+Independent quality gate PASSED at 2026-12-07 22:46:01 after 3 attempt(s).

@@ -1,0 +1,1 @@
+"""Infrastructure prediction-model adapters."""

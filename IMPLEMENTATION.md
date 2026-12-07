@@ -2,7 +2,7 @@
 
 ## Current phase
 
-Application implementation. Completed units: accounts domain model, prediction domain aggregate, football-data identity and relationship foundation, prediction provenance, versioned season rules, season-rules persistence contracts, hybrid rules retrieval/publication, the HTTP transport for the official bootstrap endpoint, the production FPL API runtime, the reviewed production 2026/27 season-rules supplement bundle, the live supplement publication path, explicit data freshness policies, the prediction application service, the defined player price units and official per-gameweek statistic set, and prediction-run persistence (append-only repository/UoW + SQLAlchemy migration, issue 002).
+Application implementation. Completed units: accounts domain model, prediction domain aggregate, football-data identity and relationship foundation, prediction provenance, versioned season rules, season-rules persistence contracts, hybrid rules retrieval/publication, the HTTP transport for the official bootstrap endpoint, the production FPL API runtime, the reviewed production 2026/27 season-rules supplement bundle, the live supplement publication path, explicit data freshness policies, the prediction application service, the defined player price units and official per-gameweek statistic set, prediction-run persistence (append-only repository/UoW + SQLAlchemy migration, issue 002), official element-summary ingestion, Neon database configuration, and the XGBoost prediction-model port and adapter (issue 001).
 
 ## Implemented units
 
@@ -216,6 +216,19 @@ Tests were written before implementation. The price test module initially failed
 
 Tests were written first and initially failed to collect because the module did not exist. The 119 new test cases cover retrieval, status and transport failures, payload parsing, player-id validation, every field mapping, exact decimal conversion, double-gameweek aggregation and ordering, exact payload paths, domain-failure propagation and the absence of per-row provenance fields. Persistence and `DataSnapshot` construction remain out of scope.
 
+### Unit 19 - XGBoost prediction-model port and adapter (ISSUE-001)
+
+- The approved contract is recorded in `docs/DECISIONS/003-prediction-model-adapter-contract.md` (round-1 answers Q1-Q8, round-2 Q9, round-3 Q10).
+- `src/fpl/application/ports/prediction_model.py` defines the application boundary: a `PredictionModel` protocol (`model_version`, `feature_names`, `predict`), immutable `PredictionRequest`/`PlayerSeasonFeatureRow` inputs, an immutable `PredictionResult` output and an explicit error hierarchy (`ModelArtifactUnavailable`, `InvalidModelArtifact`, `FeatureSchemaMismatch`, `InvalidPredictionFeatures`, `InferenceFailure`, `InvalidModelOutput`).
+- Request validation rejects blank/duplicate/empty feature names, non-UUID identifiers, boolean, non-numeric, non-finite and non-float32-representable values, rows whose value count differs from the declared names, and duplicate player seasons. An empty batch remains valid at the port; `create_prediction_run` still rejects an empty completed run.
+- `src/fpl/infrastructure/prediction/xgboost_model.py` is the only module that imports XGBoost. It reads `FPL_PREDICTION_MODEL_PATH` (no fallback), loads the artifact once, derives `ModelVersion` as `xgboost-sha256:<first 12 hex>` of the file's SHA-256 and exposes the artifact's ordered feature names.
+- Loading rejects missing/unreadable paths as `ModelArtifactUnavailable`, and corrupt, empty, featureless, duplicate-named or feature-count-inconsistent artifacts as `InvalidModelArtifact`. An empty payload is rejected before XGBoost sees it because XGBoost 3.2 aborts the process on an empty bytearray.
+- Inference requires the supplied feature names to equal the artifact's names exactly, including order. Output is returned raw and unrounded; negative and fractional values are preserved, non-finite values and a wrong prediction count raise `InvalidModelOutput`, and runtime errors become `InferenceFailure` with the original cause.
+- Feature assembly, eligible-player selection, club mapping, `index=0` population and `was_home` resolution remain in issue 020. The adapter consumes a complete caller-supplied 170-value matrix and delegates no feature derivation.
+
+Tests were written first; both new modules initially failed at collection with `ModuleNotFoundError: No module named 'fpl.application.ports.prediction_model'`. The 47 new tests cover the port contract and validation, the no-XGBoost-import rule for application/domain source, environment configuration, version derivation, artifact exposure, missing/corrupt/empty/featureless artifacts, exact schema and order matching, raw unrounded output, determinism, empty batches, invalid values and translated inference/output failures.
+
+
 ## Verified complete
 
 - Validation runner with explicit failures for missing commands, timeouts and non-zero exits.
@@ -236,6 +249,7 @@ Tests were written first and initially failed to collect because the module did 
 - Prediction-run persistence (issue 002): append-only PredictionRunRepository + separate PredictionRunUnitOfWork ports, store_prediction_run workflow, in-memory and SQLAlchemy adapters, Alembic 0002 migration (prediction_runs + player_predictions), SQLite-tested; opt-in PostgreSQL integration test added (not run).
 - Explicit player price unit (`Decimal` GBP millions, one decimal place), fail-closed official API conversion and the complete official per-gameweek statistic set.
 - Offline-testable `element-summary/{player_id}` history adapter that maps and aggregates official records into `PlayerGameweekStats`, with exact payload-path errors and an opt-in live check.
+- XGBoost prediction-model application port plus the sole infrastructure adapter that loads the approved artifact, validates the exact 170-feature schema and returns raw unrounded per-player-season predictions (issue 001; feature assembly still outstanding).
 - Opt-in live integration check against the official endpoint, skipped by default so ordinary tests remain offline.
 - PostgreSQL adapter integration test covering migration, persistence, versioning, audit and live publication, executed against the provisioned Neon database; it remains opt-in so ordinary runs stay credential-free.
 - CLI validation entry point at `python -m scripts.validate`.
@@ -247,6 +261,7 @@ Tests were written first and initially failed to collect because the module did 
 - Project test suite: 505 passed, 1 skipped with the five PostgreSQL checks enabled against Neon; 500 passed, 6 skipped with the default offline configuration (the live FPL check and five PostgreSQL checks).
 - ISSUE-006 run: 602 passed, 6 skipped with the default offline configuration. The 102 new price/statistics test cases passed; `ruff check .`, `ruff format --check .`, Pyright (0 errors, 0 warnings) and `python -m compileall -q src tests` also passed.
 - ISSUE-010 run: 721 passed, 7 skipped with the default offline configuration (the additional skip is the opt-in element-summary live check). The 119 new adapter test cases passed; `ruff check .`, `ruff format --check .`, Pyright (0 errors, 0 warnings) and `python -m compileall -q src tests` also passed.
+- ISSUE-001 run: 787 passed, 10 skipped with the default offline configuration; the 47 new port/adapter tests passed after the red phase. `compileall`, `ruff check` and `ruff format --check` on the four touched files, `semgrep`, `uv lock --check` and the protected-files check passed. Pyright could not be executed in this sandbox because neither the `pyright`/`basedpyright` executable nor package-index access is available; this is an environment limitation, not an observed type error.
 - External controller tests: 9 passed.
 - Application domain tests: 13 accounts tests, 19 prediction tests, 100 football-data tests (50 identity/relationship, 29 season-rules, 12 season-rules metadata and 9 season-rules provenance) and 8 snapshot-provenance tests.
 - Persistence-contract tests: 16 in-memory repository and unit-of-work tests.
@@ -297,9 +312,9 @@ All configured local quality gates now run successfully in this environment. The
 - The application has no approved production contact identity for the User-Agent yet. The runtime makes a contact mandatory and `build_user_agent` rejects injection, but the actual value must be supplied by deployment configuration.
 - Chip windows and gameweek deadlines are not part of a fixed rules snapshot and are not hardcoded. They must be read from live API/gameweek data when the scheduling components are built.
 - The official `bootstrap-static` endpoint was verified live for 2026/27. It exposes the chip windows, gameweek deadlines, squad/lineup sizes, transfer cap and most scoring values, but not every rule represented by `SeasonRuleSet`. The 22 unambiguously exposed values are mapped; the remainder require the reviewed supplement.
-- The approved freshness thresholds are implemented and the prediction application service calls the guard. Optimisation and execution use cases do not exist yet, so they do not call it. Prediction persistence, the model adapter, scheduled polling and gameweek-transition triggers are still not implemented; only the 24-hour default polling interval is approved.
+- The approved freshness thresholds are implemented and the prediction application service calls the guard. Optimisation and execution use cases do not exist yet, so they do not call it. Prediction persistence exists, but scheduled polling, gameweek-transition triggers and the model-to-run orchestration are still not implemented.
 - A `PredictionRun` can still be constructed without a `DataSnapshot` because the existing published aggregate tests use that constructor. Production assembly through `create_prediction_run` now rejects a missing snapshot, but the aggregate itself remains permissive until those protected tests are explicitly revised.
-- Prediction persistence and the model adapter are not implemented. The application service starts from already-produced model output; the model input/output schema and artifact lifecycle remain unresolved.
+- The XGBoost prediction-model port and adapter exist (issue 001), but `xgboost` is still undeclared in the protected `pyproject.toml`/`uv.lock`; the human-approved dependency edit (Q9/Q10) was not applied before this run and package-index access is unavailable, so the provisioned environment supplies `xgboost==3.2.0`. Feature assembly, eligible-player selection, club mapping, `index=0` population and `was_home` resolution remain unimplemented (issue 020), and the original feature-engineering definition required by Q1 A is still outstanding.
 - Fixture results and fixture-difficulty values are not modelled yet; their representation is not specified in the reviewed documents.
 - Bonus-point (BPS) accumulation and award are not part of the season-rules snapshot. Penalty-save BPS stacking and the red-card BPS/yellow-card interaction remain unverified and must be validated against real matches before implementation.
 - `PlayerSeason.price` is defined as `Decimal` GBP millions at one decimal place and has exact API conversion helpers. No persistence schema exists yet; any future schema must store the price as an exact decimal and must not widen it to a binary float.
@@ -322,7 +337,7 @@ The identity, club, gameweek-deadline, uniqueness, SeasonRules versioning, predi
 - Dataset content-hash algorithm and provider identifier format. `DataSnapshot` stores a supplied version or hash string without prescribing either.
 - Scheduled polling and gameweek-transition triggers. The safety-first freshness thresholds and the 24-hour default polling interval are approved; the scheduler, job-queue technology and transition-detection details remain unresolved.
 - Fixture result and difficulty representation.
-- Prediction model adapter input/output schema and artifact lifecycle. The application service validates already-produced predictions but does not call a model.
+- Prediction model feature-engineering specification. The adapter contract, input/output schema and artifact lifecycle are approved and recorded in ADR 003; the original training/feature-engineering definition (windows, EWM, per-90 and short-history behaviour) required by answer Q1 A is still needed before issue 020 can assemble features.
 - Prediction persistence contract and schema, including completed-run storage and retrieval for reuse. (Partially implemented by issue 002: append-only PredictionRunRepository + PredictionRunUnitOfWork ports, store_prediction_run workflow, SQLAlchemy/in-memory adapters, Alembic 0002 migration, SQLite/PG-pattern tests; run-validity/selection policy and cross-aggregate UoW remain unresolved.)
 - Production database schema for aggregates other than `SeasonRules`. PostgreSQL and SQLAlchemy are approved, and the season-rules adapter, provenance tables, audit-failure table and Alembic migration now exist; the remaining aggregate schemas are not designed yet.
 - Authentication flow and account-specific repository method signatures for account application services.
@@ -333,7 +348,7 @@ The identity, club, gameweek-deadline, uniqueness, SeasonRules versioning, predi
 1. Keep the Neon URLs in the deployment environment, never in git, and rotate the credential that was shared in plain text during setup. Approve a production season identifier and publish the reviewed 2026/27 rules under it.
 2. Re-run the opt-in PostgreSQL integration test after any schema change by supplying `FPL_POSTGRES_INTEGRATION=1` and `FPL_TEST_DATABASE_URL`.
 3. Implement the approved 24-hour polling and gameweek-transition triggers once the scheduler/job-queue decision is resolved; wire the freshness guard into optimisation and execution as those use cases are built.
-4. Add the prediction model adapter and prediction persistence once their schemas are approved, then make completed runs available to optimisation.
+4. Build feature assembly (issue 020) against the approved adapter contract and the original feature-engineering definition, add the still-pending `xgboost` declaration to `pyproject.toml`/`uv.lock`, then orchestrate model predictions into completed runs and persist them for optimisation.
 5. Implement fixture results and difficulty representation after their representation is approved.
 6. Resolve the authentication flow and account-specific repository signatures before implementing account application services.
 7. Build persistence and the identity/orchestration layer for `PlayerGameweekStats` now that issue 010's retrieval and mapping adapter exists; decide when to run it as part of scheduled polling.
