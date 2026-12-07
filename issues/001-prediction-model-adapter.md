@@ -1,7 +1,7 @@
 ---
 id: 001
 title: Prediction model adapter (load XGBoost model, produce predictions)
-status: blocked
+status: open
 owner: agent
 priority: 2
 depends_on: []
@@ -170,3 +170,6 @@ Answer A (round 2) approved adding `xgboost>=3.4,<4` (compatible with the 3.4.1 
 - B. Human authorizes the agent to edit `pyproject.toml`/`uv.lock` for this specific change (explicit protected-change approval) and re-runs. Consequence: same result, but requires the driver to allow the protected edit; I still need the approval signal/permission to act.
 - C. Rescind Q9 A and switch to Q9 B (no dependency; port + schema validation only, defer inference). Consequence: no protected-file change, but the issue goal / Q8 A are only partly met and a follow-up issue is needed.
 - Recommendation: A - it satisfies the already-approved decision (Q9 A) while keeping the protected-file/dependency change under human control.
+
+## Answers (round 3, from the human, 2026-12-07 22:17:45)
+Q1: A
