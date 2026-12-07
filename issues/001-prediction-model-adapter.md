@@ -1,7 +1,7 @@
 ---
 id: 001
 title: Prediction model adapter (load XGBoost model, produce predictions)
-status: in_progress
+status: blocked
 owner: agent
 priority: 2
 depends_on: []
@@ -152,3 +152,21 @@ library; hand-writing an inference engine would introduce a second, unapproved i
 
 ## Answers (round 2, from the human, 2026-12-06 22:31:57)
 A
+
+## Agent log
+
+- Read `AGENTS.md`, `IMPLEMENTATION.md`, issue 001 (including round 1/2 answers), `src/fpl/application/predictions.py`, `src/fpl/domain/predictions/__init__.py`, `src/fpl/domain/provenance.py`, and inspected `best_fpl_xgboost_model.json`.
+- Verified environment: `python -m pytest -q` => `740 passed, 10 skipped, 1 warning` (exit 0). `git status --short` clean before this edit.
+- Verified artifact locally (no code changes): `best_fpl_xgboost_model.json` is XGBoost JSON version `[3,4,1]`, 170 features, loads with `xgboost` and returns a deterministic prediction on a zero vector; SHA-256 prefix `a594863ca5a3` (matches Q7 A derivation). `xgboost==3.2.0` is installed in the environment but is NOT declared in `pyproject.toml`/`uv.lock`.
+- Triage result: **BLOCKED**. Round 2 answer A approves adding `xgboost` to `pyproject.toml` and `uv.lock`, but both files are protected and the brief forbids adding/changing dependencies or editing protected files. I cannot make that change without human action/approval at the driver level.
+
+## Questions (round 3)
+
+### Q10. Who makes the approved dependency change (pyproject/uv.lock)?
+
+Answer A (round 2) approved adding `xgboost>=3.4,<4` (compatible with the 3.4.1 artifact) to `pyproject.toml` and `uv.lock`. I cannot edit protected files or change dependencies (brief hard rules). `xgboost==3.2.0` is already installed locally but undeclared, which conflicts with rejected option C.
+
+- A. A human applies the dependency edit (adds `xgboost>=3.4,<4` to `pyproject.toml`, updates `uv.lock`) and re-runs the loop with protected-change approval for those files; I then implement the adapter test-first. Consequence: reproducible, auditable dependency; respects protected-file policy; unblocks the approved design.
+- B. Human authorizes the agent to edit `pyproject.toml`/`uv.lock` for this specific change (explicit protected-change approval) and re-runs. Consequence: same result, but requires the driver to allow the protected edit; I still need the approval signal/permission to act.
+- C. Rescind Q9 A and switch to Q9 B (no dependency; port + schema validation only, defer inference). Consequence: no protected-file change, but the issue goal / Q8 A are only partly met and a follow-up issue is needed.
+- Recommendation: A - it satisfies the already-approved decision (Q9 A) while keeping the protected-file/dependency change under human control.
