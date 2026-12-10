@@ -2,7 +2,17 @@
 
 ## Current phase
 
-Application implementation. Completed units: accounts domain model, prediction domain aggregate, football-data identity and relationship foundation, prediction provenance, versioned season rules, season-rules persistence contracts, hybrid rules retrieval/publication, the HTTP transport for the official bootstrap endpoint, the production FPL API runtime, the reviewed production 2026/27 season-rules supplement bundle, the live supplement publication path, explicit data freshness policies, the prediction application service, the defined player price units and official per-gameweek statistic set, prediction-run persistence (append-only repository/UoW + SQLAlchemy migration, issue 002), official element-summary ingestion, Neon database configuration, and the XGBoost prediction-model port and adapter (issue 001).
+Application implementation. Completed units: accounts domain model, prediction domain aggregate, football-data identity and relationship foundation, prediction provenance, versioned season rules, season-rules persistence contracts, hybrid rules retrieval/publication, the HTTP transport for the official bootstrap endpoint, the production FPL API runtime, the reviewed production 2026/27 season-rules supplement bundle, the live supplement publication path, explicit data freshness policies, the prediction application service, the defined player price units and official per-gameweek statistic set, prediction-run persistence (append-only repository/UoW + SQLAlchemy migration, issue 002), official element-summary ingestion, Neon database configuration, the XGBoost prediction-model port and adapter (issue 001), and the FPLTeam actual-team-state domain aggregate (issue 012, code/tests added; verification commands not executed in this session).
+
+## Issue 012 - FPLTeam aggregate domain model (2026-12-10, attempt 2, ready for gate)
+
+- Added `src/fpl/domain/team/__init__.py` with frozen domain types: `SquadEntry` (owner `purchase_price`/`selling_price`, ADR 001 tenths), `Squad`, `Formation`, `Lineup`, `Budget` (bank only), `FreeTransferBalance`, `ChipType`/`ChipStatus`/`ChipState`, and `FPLTeam` aggregate root.
+- Invariants enforced at construction/copy boundaries against an exact same-season `SeasonRules` snapshot: squad size/position/club limits, no duplicate player or player-season, XI/bench sizes and composition (bench GK first), formation/XI consistency, captain/vice in XI and different, free-transfer max, chip-type completeness and count limits.
+- Added unit tests under `tests/unit/domain/team/` covering valid construction and invariant violations for squad, lineup, budget, free transfers, chips and the aggregate update methods.
+- Added `docs/DECISIONS/004-fpl-team-state-model.md` recording accepted Q1-Q7 (Q8 had no issue text; not inferred). ADR 004 used because ADR 003 already exists.
+- Attempt 2 fix (gate feedback): corrected `tests/unit/domain/team/test_chips.py::test_chip_state_accepts_used_and_active_counts` to use `used=1, active=True` for an active bench boost (was `used=0`, which violated the `ChipStatus` invariant "active chip must have been used"). No production code changed.
+- Verification limitation: this session could not execute shell commands (no command-exec tool available). Red phase was recorded before implementation (`ModuleNotFoundError: No module named 'fpl.domain.team'`). Green pytest/ruff/pyright were **not run** here and must be run by the driver/gate.
+- Limitations: no sync/persistence/planning/optimisation/execution; selling-price calculation, transfer recalculation and chip windows remain outside the domain; stale `__pycache__` dirs from a prior reset remain under `src/fpl/domain/team/` and `tests/unit/domain/team/` (not deleted).
 
 ## Implemented units
 

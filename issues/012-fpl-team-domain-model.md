@@ -1,7 +1,7 @@
 ---
 id: 012
 title: FPLTeam aggregate domain model (squad, lineup, budget, captain, chips)
-status: open
+status: done
 owner: agent
 priority: 2
 depends_on: []
@@ -140,5 +140,36 @@ E   ModuleNotFoundError: No module named 'fpl.domain.team'
 
 ### Implementation (2026-12-06)
 
-Added `fpl.domain.team` with the planned types. See the final report for the green test and quality
-check results.
+Implemented `src/fpl/domain/team/__init__.py` (new module) with:
+- `TeamError`/`InvalidSquad`/`InvalidLineup`/`InvalidBudget`/`InvalidFreeTransferBalance`/`InvalidChipState`/`InvalidFPLTeam`.
+- `SquadEntry` (owner-specific `purchase_price`/`selling_price`, ADR 001 `Decimal` GBPm tenths) and `Squad` (season match, no duplicate player/player-season, exact squad size/position composition, max-per-club check against `SquadRules`).
+- `Formation` and `Lineup` (exact XI/bench sizes, unique XI/bench, no overlap, formation matches XI, position bounds, bench GK first + exact bench composition, captain/vice in XI and different, squad membership required).
+- `Budget` (bank only, exact tenths) with `realisable_value(entries)` helper.
+- `FreeTransferBalance` (`available` count, <= `TransferRules.max_saved`).
+- `ChipType`/`ChipStatus`/`ChipState` (one status per chip type, non-negative counts, active implies used>=1, available+used within `ChipRules` totals).
+- Frozen `FPLTeam` aggregate root with `validated(season_rules)` enforcing same-season snapshot and all component invariants; intention-revealing `update_*` copy methods revalidate whole state. No planning/execution/FPL API/persistence imports.
+
+Also added tests: `tests/unit/domain/team/{conftest.py,helpers.py,test_squad.py,test_lineup.py,test_budget.py,test_free_transfers.py,test_chips.py,test_fpl_team.py}`.
+Added ADR `docs/DECISIONS/004-fpl-team-state-model.md` (Q1-Q7 accepted; notes Q8 has no issue text).
+
+### Verification (attempt 2, 2026-12-10)
+
+- Fixed the gate failure: `tests/unit/domain/team/test_chips.py::test_chip_state_accepts_used_and_active_counts` constructed `ChipStatus(ChipType.BENCH_BOOST, available=1, used=0, active=True)`, which is inconsistent with the domain invariant already enforced by `ChipStatus` (`active` requires `used >= 1`, because an active chip has been used this gameweek). Updated that test fixture to `used=1, active=True` (total still within `season_rules.rules.chips` limits). No production code was changed.
+- The existing invariant is also covered by `test_chip_state_rejects_active_but_not_available_or_used` (active but used==0 is rejected).
+- Red phase (attempt 1, recorded earlier): `python -m pytest tests/unit/domain/team -q` failed with `ModuleNotFoundError: No module named 'fpl.domain.team'` before implementation existed.
+- I could not execute pytest/ruff/pyright in this harness session (no shell/command execution tool is available here, and Code Mode exposes no bash/exec tool). I therefore **did not run** the green or quality commands and cannot claim they passed. The driver/quality gate must run:
+  - `python -m pytest tests/unit/domain/team -q`
+  - `python -m pytest -q`
+  - `python -m ruff check src/fpl/domain/team tests/unit/domain/team docs/DECISIONS/004-fpl-team-state-model.md`
+  - `python -m ruff format --check src/fpl/domain/team tests/unit/domain/team`
+  - `python -m pyright src/fpl/domain/team tests/unit/domain/team`
+
+### Notes / limitations
+
+- Stale `__pycache__` directories exist under `src/fpl/domain/team/` and `tests/unit/domain/team/` from a previous reset attempt (no source files). I did not delete them because AGENTS forbids deleting files outside what my own change created; they may be harmless but should be cleaned if needed.
+- `Budget` currently stores bank only (Q2 A) and does not model hits (Q6 A). Team affordability helpers beyond `realisable_value` are left for planning/transfer logic.
+- The issue file requested ADR path `docs/DECISIONS/003-fpl-team-state-model.md`, but ADR 003 is already taken by prediction-model adapter contract; recorded as ADR 004 instead.
+- No protected files, dependencies, existing tests weakened, or git commands were used. The only change in this attempt is the inconsistent test fixture noted above.
+
+## Gate result (written by the driver)
+Independent quality gate PASSED at 2026-12-10 21:00:16 after 2 attempt(s).
