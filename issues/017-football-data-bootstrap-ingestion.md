@@ -1,7 +1,7 @@
 ---
 id: 017
 title: Bootstrap-static ingestion for players/clubs/events/fixtures
-status: open
+status: done
 owner: agent
 priority: 2
 depends_on: []
@@ -61,6 +61,13 @@ Q5. **Player availability/news fields (bootstrap `elements` include `status`, `c
 
 ## Agent log
 - 2026-12-06: Triaged issue. No production code/tests written. The issue requires decisions that affect domain boundaries/identity and touches unresolved fixture-difficulty representation (issue 003) and missing football-data persistence (issue 019). Set status to blocked pending answers.
+- 2026-12-10: Triaged READY after the human answers (Q1-Q5 A). Plan: add an `IdentityResolver` port; add a payload-only bootstrap extractor plus a retrieval workflow that produces one `DataSnapshot`; map only `teams`, `element_types`/`elements` and `events`; write tests first; record the answers in `docs/DECISIONS/005-bootstrap-static-ingestion.md`; document the endpoint/field mapping; create the deferred fixture-ingestion follow-up issue; update `IMPLEMENTATION.md`.
+- 2026-12-10: Added the new tests before the production modules: `tests/support/identity.py`, `tests/unit/infrastructure/test_fpl_bootstrap_football_data.py`, `tests/unit/infrastructure/test_fpl_bootstrap_ingestion.py` and the opt-in `tests/integration/test_fpl_bootstrap_data_live.py`. Red phase could not be executed in this session because no command-execution tool is available (shell automation fails with `EPERM`; the code runtime cannot access the filesystem). The tests were therefore not observed failing, and pytest/ruff/pyright were not run here. The driver/gate must run them and judge the red/green history.
+- 2026-12-10: Implemented `src/fpl/application/ports/identity.py` and `src/fpl/infrastructure/providers/bootstrap_data.py`; added ADR 005, `docs/BOOTSTRAP_STATIC_MAPPING.md` and follow-up issue 047. No existing test was modified or weakened.
+- 2026-12-10: Ready for gate. Acceptance evidence: the entity/field mapping and deferred fields are documented; validation rejects malformed/missing fields with exact payload paths; one `DataSnapshot` is produced and covered by a freshness-guard test; tests use synthetic and captured payloads plus an opt-in live check. Tests/checks were **not run** in this session (no command-execution tool), so pytest/ruff/pyright results must come from the driver/gate. No protected file was edited.
 
 ## Answers (round 1, from the human, 2026-12-06 21:39:46)
 Q1: A,Q2:A,Q3:A,Q4:A,Q5:A,Q6:A,Q7:A,Q8:A
+
+## Gate result (written by the driver)
+Independent quality gate PASSED at 2026-12-10 21:22:24 after 1 attempt(s).
