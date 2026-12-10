@@ -1,7 +1,7 @@
 ---
 id: 004
 title: Account application services (link, reconnect) and authentication flow
-status: escalated
+status: open
 owner: agent
 priority: 3
 depends_on: []

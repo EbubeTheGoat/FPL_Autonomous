@@ -1,7 +1,7 @@
 ---
 id: 012
 title: FPLTeam aggregate domain model (squad, lineup, budget, captain, chips)
-status: escalated
+status: open
 owner: agent
 priority: 2
 depends_on: []

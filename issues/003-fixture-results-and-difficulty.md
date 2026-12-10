@@ -1,7 +1,7 @@
 ---
 id: 003
 title: Fixture results and fixture-difficulty representation
-status: escalated
+status: open
 owner: agent
 priority: 3
 depends_on: []

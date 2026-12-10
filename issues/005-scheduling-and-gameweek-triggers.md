@@ -1,7 +1,7 @@
 ---
 id: 005
 title: Scheduled polling and gameweek-transition triggers
-status: escalated
+status: open
 owner: agent
 priority: 3
 depends_on: []
