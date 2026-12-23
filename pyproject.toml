@@ -10,7 +10,7 @@ dependencies = [
     "alembic>=1.14,<2",
     "pandas>=2.2,<4",
     "numpy>=1.26,<3",
-    "xgboost>=3.0,<3.3",
+    "xgboost>=3.0,<3.5",
     "pulp>=3.0,<4",
 ]
 
