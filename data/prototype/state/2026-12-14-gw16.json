@@ -1,0 +1,29 @@
+{
+  "kind": "authenticated-team-state",
+  "version": 1,
+  "team_id": 7244337,
+  "captured_at": "2026-12-14T19:43:21Z",
+  "source": "owner-watched app browser live preflight",
+  "gameweek": 15,
+  "bank_tenths": 31,
+  "free_transfers": 5,
+  "active_chip": null,
+  "deadline": "2026-12-19T11:00:00Z",
+  "picks": [
+    {"element_id": 350, "position": "GK", "purchase_price_tenths": 55, "selling_price_tenths": 55, "current_price_tenths": 55},
+    {"element_id": 412, "position": "GK", "purchase_price_tenths": 50, "selling_price_tenths": 47, "current_price_tenths": 47},
+    {"element_id": 4, "position": "DEF", "purchase_price_tenths": 80, "selling_price_tenths": 81, "current_price_tenths": 83},
+    {"element_id": 8, "position": "DEF", "purchase_price_tenths": 55, "selling_price_tenths": 55, "current_price_tenths": 56},
+    {"element_id": 391, "position": "DEF", "purchase_price_tenths": 55, "selling_price_tenths": 55, "current_price_tenths": 55},
+    {"element_id": 449, "position": "DEF", "purchase_price_tenths": 51, "selling_price_tenths": 51, "current_price_tenths": 52},
+    {"element_id": 330, "position": "DEF", "purchase_price_tenths": 45, "selling_price_tenths": 47, "current_price_tenths": 49},
+    {"element_id": 40, "position": "MID", "purchase_price_tenths": 75, "selling_price_tenths": 77, "current_price_tenths": 80},
+    {"element_id": 124, "position": "MID", "purchase_price_tenths": 59, "selling_price_tenths": 61, "current_price_tenths": 63},
+    {"element_id": 480, "position": "MID", "purchase_price_tenths": 80, "selling_price_tenths": 80, "current_price_tenths": 80},
+    {"element_id": 16, "position": "MID", "purchase_price_tenths": 62, "selling_price_tenths": 62, "current_price_tenths": 62},
+    {"element_id": 428, "position": "MID", "purchase_price_tenths": 80, "selling_price_tenths": 78, "current_price_tenths": 78},
+    {"element_id": 379, "position": "FWD", "purchase_price_tenths": 90, "selling_price_tenths": 91, "current_price_tenths": 93},
+    {"element_id": 79, "position": "FWD", "purchase_price_tenths": 66, "selling_price_tenths": 66, "current_price_tenths": 67},
+    {"element_id": 464, "position": "FWD", "purchase_price_tenths": 60, "selling_price_tenths": 58, "current_price_tenths": 58}
+  ]
+}

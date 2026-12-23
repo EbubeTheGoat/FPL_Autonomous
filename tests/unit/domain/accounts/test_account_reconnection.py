@@ -11,13 +11,13 @@ from fpl.domain.accounts import (
 )
 
 
-def _connected_account(user: User) -> FPLAccount:
-    return FPLAccount(id=uuid4(), user_id=user.id, fpl_team_id=uuid4())
+def _connected_account(owner: User) -> FPLAccount:
+    return FPLAccount(id=uuid4(), user_id=owner.id, fpl_team_id=uuid4())
 
 
 def test_authentication_failure_requires_reauthentication() -> None:
-    user = User(uuid4())
-    account = _connected_account(user)
+    owner = User(uuid4())
+    account = _connected_account(owner)
 
     account.require_reauthentication()
 
@@ -27,8 +27,8 @@ def test_authentication_failure_requires_reauthentication() -> None:
 def test_authenticated_operations_are_rejected_when_reauthentication_is_required() -> (
     None
 ):
-    user = User(uuid4())
-    account = _connected_account(user)
+    owner = User(uuid4())
+    account = _connected_account(owner)
     account.require_reauthentication()
 
     with pytest.raises(AuthenticationRequired):
@@ -36,8 +36,8 @@ def test_authenticated_operations_are_rejected_when_reauthentication_is_required
 
 
 def test_authenticated_operations_are_allowed_when_connected() -> None:
-    user = User(uuid4())
-    account = _connected_account(user)
+    owner = User(uuid4())
+    account = _connected_account(owner)
 
     account.require_authenticated()
 
@@ -45,8 +45,8 @@ def test_authenticated_operations_are_allowed_when_connected() -> None:
 
 
 def test_reconnecting_the_same_fpl_identity_restores_the_connection() -> None:
-    user = User(uuid4())
-    account = _connected_account(user)
+    owner = User(uuid4())
+    account = _connected_account(owner)
     original_id = account.id
     original_team_id = account.fpl_team_id
     account.require_reauthentication()
@@ -60,8 +60,8 @@ def test_reconnecting_the_same_fpl_identity_restores_the_connection() -> None:
 
 
 def test_reconnecting_with_a_different_fpl_identity_is_rejected() -> None:
-    user = User(uuid4())
-    account = _connected_account(user)
+    owner = User(uuid4())
+    account = _connected_account(owner)
     original_id = account.id
     original_team_id = account.fpl_team_id
     account.require_reauthentication()

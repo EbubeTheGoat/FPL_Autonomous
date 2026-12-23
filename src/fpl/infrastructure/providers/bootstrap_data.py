@@ -364,8 +364,7 @@ def _element_type_values(
         position = _POSITION_BY_SHORT_NAME.get(short_name)
         if position is None:
             raise FplApiPayloadError(
-                f"{path}.singular_name_short {short_name!r} "
-                "is not a supported position"
+                f"{path}.singular_name_short {short_name!r} is not a supported position"
             )
         positions[type_id] = position
     return positions

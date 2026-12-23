@@ -4,9 +4,9 @@ from decimal import Decimal
 from uuid import uuid4
 
 import pytest
+from tests.unit.domain.team.helpers import make_valid_entries
 
 from fpl.domain.team import Budget, InvalidBudget
-from tests.unit.domain.team.helpers import make_valid_entries
 
 
 def test_budget_accepts_exact_tenths_bank() -> None:

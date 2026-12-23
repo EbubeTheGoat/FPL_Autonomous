@@ -269,7 +269,11 @@ class Lineup:
             raise InvalidLineup("Formation does not match starting midfielders")
         if starting_counts[Position.FORWARD] != self.formation.forwards:
             raise InvalidLineup("Formation does not match starting forwards")
-        if not (rules.defender_min <= starting_counts[Position.DEFENDER] <= rules.defender_max):
+        if not (
+            rules.defender_min
+            <= starting_counts[Position.DEFENDER]
+            <= rules.defender_max
+        ):
             raise InvalidLineup("Starting defender count violates season rules")
         if not (
             rules.midfielder_min
@@ -277,7 +281,9 @@ class Lineup:
             <= rules.midfielder_max
         ):
             raise InvalidLineup("Starting midfielder count violates season rules")
-        if not (rules.forward_min <= starting_counts[Position.FORWARD] <= rules.forward_max):
+        if not (
+            rules.forward_min <= starting_counts[Position.FORWARD] <= rules.forward_max
+        ):
             raise InvalidLineup("Starting forward count violates season rules")
 
         bench_counts = {p: 0 for p in Position}
@@ -323,7 +329,9 @@ class FreeTransferBalance:
     available: int
 
     def __post_init__(self) -> None:
-        _require_non_negative_int(self.available, InvalidFreeTransferBalance, "Available")
+        _require_non_negative_int(
+            self.available, InvalidFreeTransferBalance, "Available"
+        )
 
     def validate_against(self, rules: TransferRules) -> None:
         if self.available > rules.max_saved:
@@ -378,7 +386,9 @@ class ChipState:
             seen.add(status.chip_type)
         expected = set(ChipType)
         if seen != expected:
-            raise InvalidChipState("Chip state must contain every chip type exactly once")
+            raise InvalidChipState(
+                "Chip state must contain every chip type exactly once"
+            )
 
     def status_of(self, chip_type: ChipType) -> ChipStatus:
         for status in self.statuses:

@@ -156,7 +156,7 @@ class PredictionRunRow(Base):
     dataset_version: Mapped[str | None] = mapped_column(String(256))
     data_quality: Mapped[str | None] = mapped_column(String(32))
 
-    predictions: Mapped[list["PlayerPredictionRow"]] = relationship(
+    predictions: Mapped[list[PlayerPredictionRow]] = relationship(
         back_populates="run",
         cascade="all, delete-orphan",
         order_by="PlayerPredictionRow.position",

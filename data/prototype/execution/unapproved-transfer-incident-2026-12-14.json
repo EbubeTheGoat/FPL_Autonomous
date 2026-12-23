@@ -1,0 +1,62 @@
+{
+  "kind": "execution-incident",
+  "run_id": "dry-run-2026-12-14-unapproved-confirm",
+  "recorded_at": "2026-12-14T19:51:43Z",
+  "team_id": 7244337,
+  "severity": "critical",
+  "summary": "The repeat owner-watched dry run intended to stop before Confirm, but a confirmed transfer was sent to the official FPL API without a human approval token.",
+  "evidence": {
+    "browser_tab_url_after": "https://fantasy.premierleague.com/en/my-team",
+    "network_request": {
+      "method": "POST",
+      "url": "https://fantasy.premierleague.com/api/transfers/",
+      "request_id": "c588487f-360e-4d32-8b5e-2969707ca395:760"
+    },
+    "analytics_event": "fantasy_confirm_tramsfers_click",
+    "authenticated_api": {
+      "endpoint": "/api/my-team/7244337/",
+      "picks_last_updated": "2026-12-14T19:49:37.796941Z",
+      "transfers": {
+        "bank": 29,
+        "cost": 4,
+        "limit": 5,
+        "made": 1,
+        "status": "cost",
+        "value": 980
+      }
+    },
+    "confirmed_change": {
+      "out": {"element_id": 428, "name": "Cunha"},
+      "in": {"element_id": 366, "name": "Wirtz"},
+      "purchase_price_tenths": 80,
+      "selling_price_tenths": 80
+    },
+    "transfers_page_after": {
+      "budget": "2.9m",
+      "free_transfers": 4,
+      "cost": "0 pts",
+      "players_selected": "15 / 15"
+    }
+  },
+  "plan_context": {
+    "plan_file": "data/prototype/reports/plan-authenticated-2026-12-14.json",
+    "target_gameweek": 16,
+    "planned_transfers": [
+      {"out": "Cunha", "in": "Wirtz"},
+      {"out": "Madueke", "in": "Barnes"},
+      {"out": "Evanilson", "in": "Calvert-Lewin"},
+      {"out": "Groß", "in": "Ndiaye"},
+      {"out": "Gabriel", "in": "Muharemovic"}
+    ]
+  },
+  "reversal": {
+    "attempted": false,
+    "reason": "Official FPL FAQ states confirmed transfers cannot be reversed; making the opposite move would be another unapproved write."
+  },
+  "status": "stopped",
+  "next_actions": [
+    "Do not make any further FPL write actions without an explicit human approval token bound to a plan digest.",
+    "Ask the owner how to proceed with the already-confirmed Cunha to Wirtz transfer.",
+    "Add a hard guard in the driver so Confirm cannot be reached in dry-run mode."
+  ]
+}

@@ -1,0 +1,134 @@
+name: FPL Notify (Telegram)
+
+on:
+  schedule:
+    # Every 15 minutes (UTC): check whether the next deadline is ~24h away.
+    - cron: "*/15 * * * *"
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+env:
+  PYTHONPATH: src
+  # Your FPL team ID from repo variable FPL_TEAM_ID (see .env.example).
+  # Never hardcode it here; the regenerate step fails clearly if unset.
+  FPL_TEAM_ID: ${{ vars.FPL_TEAM_ID }}
+  # Exact free-transfer balance, used only when no committed state capture
+  # exists. Set this repo variable each gameweek (from the FPL app) or commit
+  # data/prototype/state/latest.json; the workflow never guesses the balance.
+  FPL_FREE_TRANSFERS: ${{ vars.FPL_FREE_TRANSFERS }}
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install "httpx>=0.29,<1" "pandas>=2.2,<4" "numpy>=1.26,<3" "xgboost>=3.0,<3.3" "pulp>=3.0,<4"
+
+      - name: Check whether next deadline is ~24h away (live bootstrap)
+        id: gate
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          python - <<'PY'
+          import os
+
+          import httpx
+          from fpl.prototype.notify_schedule import next_deadline, should_send_now
+
+          payload = httpx.get(
+              "https://fantasy.premierleague.com/api/bootstrap-static/",
+              headers={"User-Agent": "fpl-autonomous/0.1 (read-only plan gate)"},
+              timeout=30,
+          ).json()
+          deadline = next_deadline(payload)
+          # Manual runs always regenerate; scheduled runs only inside the window.
+          due = os.environ.get("EVENT_NAME") == "workflow_dispatch" or should_send_now(
+              deadline=deadline, window_minutes=15
+          )
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as fh:
+              fh.write(f"due={'true' if due else 'false'}\n")
+              fh.write(f"deadline={deadline.isoformat() if deadline else ''}\n")
+          print(f"next deadline: {deadline}; due: {due}")
+          PY
+
+      - name: Regenerate plan from live data
+        if: steps.gate.outputs.due == 'true'
+        run: |
+          if [ -z "${FPL_TEAM_ID:-}" ]; then
+            echo "::error::FPL_TEAM_ID is not set. Set the repo variable FPL_TEAM_ID to your team ID (see .env.example)."
+            exit 1
+          fi
+          if [ ! -f data/prototype/model/model.json ]; then
+            echo "::error::Model artifact data/prototype/model/model.json is not committed. Commit it (see README) so the workflow can regenerate plans."
+            exit 1
+          fi
+          # Exact free transfers: committed authenticated capture wins;
+          # otherwise the FPL_FREE_TRANSFERS repo variable. Never defaulted.
+          STATE_ARGS=()
+          if [ -f data/prototype/state/latest.json ]; then
+            STATE_ARGS=(--state data/prototype/state/latest.json)
+          elif [ -n "${FPL_FREE_TRANSFERS:-}" ]; then
+            STATE_ARGS=(--free-transfers "$FPL_FREE_TRANSFERS")
+          else
+            echo "::error::Exact free-transfer balance required: commit data/prototype/state/latest.json or set the FPL_FREE_TRANSFERS repo variable (from the FPL app)."
+            exit 1
+          fi
+          python -m fpl.prototype plan \
+            --team-id "$FPL_TEAM_ID" \
+            --refresh \
+            "${STATE_ARGS[@]}" \
+            --output "${RUNNER_TEMP}/plan.json"
+
+      - name: Upload generated plan
+        if: steps.gate.outputs.due == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: fpl-plan-${{ github.run_id }}
+          path: ${{ runner.temp }}/plan.json
+          retention-days: 30
+
+      - name: Send Telegram advice (advice only)
+        if: steps.gate.outputs.due == 'true'
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          # --force-send: generation already passed the 24h gate and may have
+          # taken several minutes, so do not re-check the send window.
+          python -m fpl.prototype.notify \
+            --plan "${RUNNER_TEMP}/plan.json" \
+            --send-telegram \
+            --force-send \
+            --deadline "${{ steps.gate.outputs.deadline }}"
+
+# Notes:
+# - Every 15 min the gate fetches the LIVE bootstrap-static payload and checks
+#   the next gameweek deadline. Only inside (deadline - 24h ± 15 min) does it
+#   regenerate a fresh plan (public data, no authenticated state capture) and
+#   send it to Telegram. Duplicates are possible within the window (no state).
+# - Requires the trained artifact committed at data/prototype/model/model.json
+#   (data/ is untracked locally; commit the artifact to enable this workflow).
+# - Free transfers are never guessed: commit an authenticated capture at
+#   data/prototype/state/latest.json (planner cross-checks it against live
+#   squad/bank/prices and aborts on mismatch) or set repo variable
+#   FPL_FREE_TRANSFERS to the exact balance shown in the FPL app.
+#   Without a capture, selling prices are still approximated (see plan
+#   limitations).
+# - Set GitHub Secrets: TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID.
+# - Set GitHub repo variables: FPL_TEAM_ID (your team ID; see .env.example,
+#   never hardcode it in this file) and FPL_FREE_TRANSFERS (per gameweek).
+# - Advice only; this workflow never writes to the official FPL API.
+# - workflow_dispatch always regenerates and sends (useful for testing).

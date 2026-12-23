@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import ast
 from pathlib import Path
+from typing import Any
 from uuid import uuid4
 
 import pytest
@@ -26,7 +27,7 @@ DOMAIN_ROOT = PROJECT_ROOT / "src" / "fpl" / "domain"
 def make_row(
     *,
     values: tuple[object, ...] = (1.0, 2.0),
-    player_season_id: object | None = None,
+    player_season_id: Any | None = None,
 ) -> PlayerSeasonFeatureRow:
     return PlayerSeasonFeatureRow(
         player_season_id=player_season_id or uuid4(),
@@ -38,7 +39,7 @@ def make_request(
     *,
     feature_names: tuple[object, ...] = ("a", "b"),
     rows: tuple[object, ...] | None = None,
-    target_gameweek_id: object | None = None,
+    target_gameweek_id: Any | None = None,
 ) -> PredictionRequest:
     return PredictionRequest(
         target_gameweek_id=target_gameweek_id or uuid4(),

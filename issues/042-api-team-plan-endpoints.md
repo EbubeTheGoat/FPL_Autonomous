@@ -8,7 +8,7 @@ depends_on: [14, 28, 29, 35, 40, 41]
 ---
 
 ## Goal
-Expose application use cases through API endpoints with request/response schemas and user isolation.
+Expose application use cases through API endpoints with request/response schemas and a single-operator access boundary.
 
 ## Acceptance criteria
 - [ ] Endpoints map to use cases; no business logic in routes.
@@ -16,7 +16,7 @@ Expose application use cases through API endpoints with request/response schemas
 - [ ] Security tests cover authz and input validation.
 
 ## Context
-ARCHITECTURE.md 14, CONTRACTS.md API contracts (to be detailed).
+ARCHITECTURE.md 14, CONTRACTS.md API contracts (to be detailed). Single-user conversion approved (ADR 006): one owner/account, no cross-user endpoints.
 
 ## Out of scope
 - No frontend.

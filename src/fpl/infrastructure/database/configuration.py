@@ -67,7 +67,11 @@ class DatabaseConfiguration:
 
         direct = _first_present(source, _MIGRATION_VARIABLES)
         if direct is None:
-            names = ", ".join(_MIGRATION_VARIABLES)
+            # Single-string deployments (e.g. only a pooled Neon URL is
+            # available): the pooled URL also serves migrations.
+            direct = _first_present(source, _POOLED_VARIABLES)
+        if direct is None:
+            names = ", ".join(_MIGRATION_VARIABLES + _POOLED_VARIABLES)
             raise DatabaseConfigurationError(
                 f"Set {names} to a PostgreSQL connection string"
             )

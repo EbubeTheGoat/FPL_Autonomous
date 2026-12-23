@@ -1,0 +1,347 @@
+{
+  "bank_before": "3.1",
+  "chips": [
+    {
+      "chip": "triple_captain",
+      "reason": "Captain projects 3.7 points; prototype threshold is 8.0.",
+      "recommended": false
+    },
+    {
+      "chip": "bench_boost",
+      "reason": "Bench projects 4.8 points; prototype threshold is 12.0.",
+      "recommended": false
+    },
+    {
+      "chip": "free_hit",
+      "reason": "Free Hit evaluation needs multi-gameweek fixture and availability analysis; out of prototype scope.",
+      "recommended": false
+    },
+    {
+      "chip": "wildcard",
+      "reason": "Wildcard evaluation needs medium-term squad value and fixture analysis; out of prototype scope.",
+      "recommended": false
+    }
+  ],
+  "free_transfers": 1,
+  "generated_at": "2026-12-13T11:26:17.879095+00:00",
+  "limitations": [
+    "Read-only prototype: it never writes to the official FPL API.",
+    "Selling prices are approximated by current prices; the picks payload does not expose purchase prices.",
+    "Free transfers default to the CLI value because the picks payload does not expose the saved-transfer balance.",
+    "Double gameweeks are collapsed to one row and treat the player as home if either fixture is home.",
+    "Chip output is illustrative advice only and never enters the optimiser."
+  ],
+  "model": {
+    "artifact": "data\\prototype\\model\\model.json",
+    "sha256": "1f8edbbceeddfdb46e4095882bb5226e088fa101de937780968abd188f6badad"
+  },
+  "picks_gameweek": 15,
+  "plan": {
+    "bank_after": "2.9",
+    "bench": [
+      {
+        "club": "Man Utd",
+        "name": "Lammens",
+        "player_id": 412,
+        "position": "GK",
+        "predicted_points": 1.326,
+        "price": "4.7",
+        "selling_price": "4.7"
+      },
+      {
+        "club": "Arsenal",
+        "name": "Madueke",
+        "player_id": 16,
+        "position": "MID",
+        "predicted_points": 1.806,
+        "price": "6.2",
+        "selling_price": "6.2"
+      },
+      {
+        "club": "Arsenal",
+        "name": "Calafiori",
+        "player_id": 8,
+        "position": "DEF",
+        "predicted_points": 0.898,
+        "price": "5.6",
+        "selling_price": "5.6"
+      },
+      {
+        "club": "Newcastle",
+        "name": "Wissa",
+        "player_id": 464,
+        "position": "FWD",
+        "predicted_points": 0.771,
+        "price": "5.8",
+        "selling_price": "5.8"
+      }
+    ],
+    "captain": 366,
+    "expected_points": 31.964,
+    "formation": [
+      4,
+      4,
+      2
+    ],
+    "hits": 0,
+    "net_expected_points": 31.964,
+    "squad": [
+      {
+        "club": "Arsenal",
+        "name": "Gabriel",
+        "player_id": 4,
+        "position": "DEF",
+        "predicted_points": 2.138,
+        "price": "8.3",
+        "selling_price": "8.3"
+      },
+      {
+        "club": "Arsenal",
+        "name": "Calafiori",
+        "player_id": 8,
+        "position": "DEF",
+        "predicted_points": 0.898,
+        "price": "5.6",
+        "selling_price": "5.6"
+      },
+      {
+        "club": "Arsenal",
+        "name": "Madueke",
+        "player_id": 16,
+        "position": "MID",
+        "predicted_points": 1.806,
+        "price": "6.2",
+        "selling_price": "6.2"
+      },
+      {
+        "club": "Chelsea",
+        "name": "Rogers",
+        "player_id": 40,
+        "position": "MID",
+        "predicted_points": 3.262,
+        "price": "8.0",
+        "selling_price": "8.0"
+      },
+      {
+        "club": "Bournemouth",
+        "name": "Evanilson",
+        "player_id": 79,
+        "position": "FWD",
+        "predicted_points": 1.911,
+        "price": "6.7",
+        "selling_price": "6.7"
+      },
+      {
+        "club": "Brighton",
+        "name": "Gro\u00df",
+        "player_id": 124,
+        "position": "MID",
+        "predicted_points": 2.349,
+        "price": "6.3",
+        "selling_price": "6.3"
+      },
+      {
+        "club": "Leeds",
+        "name": "Bogle",
+        "player_id": 330,
+        "position": "DEF",
+        "predicted_points": 2.124,
+        "price": "4.9",
+        "selling_price": "4.9"
+      },
+      {
+        "club": "Liverpool",
+        "name": "A.Becker",
+        "player_id": 350,
+        "position": "GK",
+        "predicted_points": 2.71,
+        "price": "5.5",
+        "selling_price": "5.5"
+      },
+      {
+        "club": "Liverpool",
+        "name": "Wirtz",
+        "player_id": 366,
+        "position": "MID",
+        "predicted_points": 3.697,
+        "price": "8.0",
+        "selling_price": "8.0"
+      },
+      {
+        "club": "Liverpool",
+        "name": "Isak",
+        "player_id": 379,
+        "position": "FWD",
+        "predicted_points": 2.738,
+        "price": "9.4",
+        "selling_price": "9.4"
+      },
+      {
+        "club": "Man City",
+        "name": "Gvardiol",
+        "player_id": 391,
+        "position": "DEF",
+        "predicted_points": 2.29,
+        "price": "5.5",
+        "selling_price": "5.5"
+      },
+      {
+        "club": "Man Utd",
+        "name": "Lammens",
+        "player_id": 412,
+        "position": "GK",
+        "predicted_points": 1.326,
+        "price": "4.7",
+        "selling_price": "4.7"
+      },
+      {
+        "club": "Newcastle",
+        "name": "Hall",
+        "player_id": 449,
+        "position": "DEF",
+        "predicted_points": 2.436,
+        "price": "5.2",
+        "selling_price": "5.2"
+      },
+      {
+        "club": "Newcastle",
+        "name": "Wissa",
+        "player_id": 464,
+        "position": "FWD",
+        "predicted_points": 0.771,
+        "price": "5.8",
+        "selling_price": "5.8"
+      },
+      {
+        "club": "Nott'm Forest",
+        "name": "Gibbs-White",
+        "player_id": 480,
+        "position": "MID",
+        "predicted_points": 2.61,
+        "price": "8.0",
+        "selling_price": "8.0"
+      }
+    ],
+    "starting_xi": [
+      {
+        "club": "Liverpool",
+        "name": "A.Becker",
+        "player_id": 350,
+        "position": "GK",
+        "predicted_points": 2.71,
+        "price": "5.5",
+        "selling_price": "5.5"
+      },
+      {
+        "club": "Newcastle",
+        "name": "Hall",
+        "player_id": 449,
+        "position": "DEF",
+        "predicted_points": 2.436,
+        "price": "5.2",
+        "selling_price": "5.2"
+      },
+      {
+        "club": "Man City",
+        "name": "Gvardiol",
+        "player_id": 391,
+        "position": "DEF",
+        "predicted_points": 2.29,
+        "price": "5.5",
+        "selling_price": "5.5"
+      },
+      {
+        "club": "Arsenal",
+        "name": "Gabriel",
+        "player_id": 4,
+        "position": "DEF",
+        "predicted_points": 2.138,
+        "price": "8.3",
+        "selling_price": "8.3"
+      },
+      {
+        "club": "Leeds",
+        "name": "Bogle",
+        "player_id": 330,
+        "position": "DEF",
+        "predicted_points": 2.124,
+        "price": "4.9",
+        "selling_price": "4.9"
+      },
+      {
+        "club": "Liverpool",
+        "name": "Wirtz",
+        "player_id": 366,
+        "position": "MID",
+        "predicted_points": 3.697,
+        "price": "8.0",
+        "selling_price": "8.0"
+      },
+      {
+        "club": "Chelsea",
+        "name": "Rogers",
+        "player_id": 40,
+        "position": "MID",
+        "predicted_points": 3.262,
+        "price": "8.0",
+        "selling_price": "8.0"
+      },
+      {
+        "club": "Nott'm Forest",
+        "name": "Gibbs-White",
+        "player_id": 480,
+        "position": "MID",
+        "predicted_points": 2.61,
+        "price": "8.0",
+        "selling_price": "8.0"
+      },
+      {
+        "club": "Brighton",
+        "name": "Gro\u00df",
+        "player_id": 124,
+        "position": "MID",
+        "predicted_points": 2.349,
+        "price": "6.3",
+        "selling_price": "6.3"
+      },
+      {
+        "club": "Liverpool",
+        "name": "Isak",
+        "player_id": 379,
+        "position": "FWD",
+        "predicted_points": 2.738,
+        "price": "9.4",
+        "selling_price": "9.4"
+      },
+      {
+        "club": "Bournemouth",
+        "name": "Evanilson",
+        "player_id": 79,
+        "position": "FWD",
+        "predicted_points": 1.911,
+        "price": "6.7",
+        "selling_price": "6.7"
+      }
+    ],
+    "transfers": [
+      {
+        "in_name": "Wirtz",
+        "in_player_id": 366,
+        "out_name": "Cunha",
+        "out_player_id": 428
+      }
+    ],
+    "vice_captain": 40
+  },
+  "rules": {
+    "hit_cost": 4,
+    "max_per_club": 3,
+    "squad_size": 15,
+    "starters": 11
+  },
+  "season": "2026-27",
+  "target_gameweek": {
+    "name": "Gameweek 16",
+    "number": 16
+  }
+}

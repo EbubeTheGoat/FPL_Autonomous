@@ -8,3 +8,5 @@ __pycache__/
 htmlcov/
 .quality-control-reports/
 .loop/
+.env
+data/prototype/cache/

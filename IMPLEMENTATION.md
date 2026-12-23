@@ -4,6 +4,110 @@
 
 Application implementation. Completed units: accounts domain model, prediction domain aggregate, football-data identity and relationship foundation, prediction provenance, versioned season rules, season-rules persistence contracts, hybrid rules retrieval/publication, the HTTP transport for the official bootstrap endpoint, the production FPL API runtime, the reviewed production 2026/27 season-rules supplement bundle, the live supplement publication path, explicit data freshness policies, the prediction application service, the defined player price units and official per-gameweek statistic set, prediction-run persistence (append-only repository/UoW + SQLAlchemy migration, issue 002), official element-summary ingestion, Neon database configuration, the XGBoost prediction-model port and adapter (issue 001), the FPLTeam actual-team-state domain aggregate (issue 012, code/tests added; verification commands not executed in this session), and bootstrap-static football-data ingestion (issue 017, code/tests added; verification commands not executed in this session).
 
+The latest increment adds the ADR 009 dry-run confirmation barrier after a
+repeat rehearsal confirmed one unapproved transfer. No further FPL write is
+authorised without a fresh authenticated capture, a fresh plan and an explicit
+single-use approval token.
+
+## Exact free transfers — user chose Option 1 (2026-12-22)
+
+The owner chose to supply the exact balance manually each gameweek
+(`--free-transfers N` locally; `FPL_FREE_TRANSFERS` repo variable for the
+workflow) rather than maintaining authenticated state captures. Selling
+prices therefore remain approximated in generated plans (documented in plan
+limitations). The `--state` capture path remains supported but is not the
+chosen operating mode.
+
+## Exact free transfers — no default (2026-12-22)
+
+`plan` no longer defaults free transfers to 1. The public FPL API does not
+expose the saved-transfer balance, and assuming 1 previously produced wrong
+plans (the 2026-12-13 dry run found a real balance of 5). Resolution order is
+now: authenticated `--state` capture (planner cross-checks FT/squad/bank/prices
+against live data and aborts on mismatch), else an explicit `--free-transfers N`
+(exact value from the FPL app), else `plan` refuses with an actionable error.
+Negative values are rejected. The GitHub workflow mirrors this: committed
+`data/prototype/state/latest.json` wins, else repo variable `FPL_FREE_TRANSFERS`,
+else the run fails loudly. Tests first: the default-to-1 test was replaced by
+required/explicit/negative cases (red → green); a cache-based smoke run
+confirmed refusal without a value and `free_transfers: 5` in the plan with one.
+
+## Workflow regenerates the plan itself (2026-12-22)
+
+`.github/workflows/fpl-notify.yml` no longer sends a committed plan file. Every
+15 minutes a gate step fetches the live `bootstrap-static` payload, extracts
+the next gameweek deadline (`notify_schedule.next_deadline`), and only inside
+`deadline-24h ± 15min` regenerates a fresh public-data plan
+(`python -m fpl.prototype plan --refresh`), uploads it as a workflow artifact,
+and sends it via `notify --force-send` (new flag: generation already passed the
+gate and can take minutes, so the send step does not re-check the window).
+`workflow_dispatch` always regenerates. Tests first: `next_deadline`
+(3 cases) and `--force-send` send/skip behaviour failed before implementation,
+then passed; the gate logic was also exercised against the captured
+2026/27 bootstrap fixture. Limitations: requires the trained artifact
+committed at `data/prototype/model/model.json` (nothing under `data/` is
+tracked yet); regenerated plans use public data only (free transfers default
+to 1, approximate selling prices — both listed in plan limitations); duplicate
+sends remain possible within the window (no persistent state).
+
+## Telegram advice lead changed to 24 hours (2026-12-22)
+
+`should_send_now` now defaults to a 24h lead (`deadline-24h ± window`)
+instead of 90 minutes, so transfer advice arrives a day before the deadline.
+The lead is configurable via `notify --lead-hours` and the `lead` parameter
+(negative values rejected); the GitHub Actions workflow passes
+`--lead-hours 24`. Tests updated first (2 existing schedule tests retargeted
+to 24h, 2 new tests for custom lead and negative-lead rejection); full suite
+1071 passed, 11 skipped. Note: the workflow still sends the committed
+`plan-latest.json` as-is — regenerate it before the window opens.
+
+## Prototype-as-product completion (ADR 010, 2026-12-22)
+
+User decision: the read-only prototype is the deliverable; execution stays
+advice-only; only clearly-unused artefacts are removed. Production code is
+retained as the foundation/roadmap, not deleted.
+
+- Added `python -m fpl.prototype` entrypoint (`__main__.py` delegating to
+  `cli.main`), `README.md` (install/run/notify/test instructions), and
+  `.env.example` (Telegram, model path, database, API contact variables).
+- Declared the prototype dependencies in `pyproject.toml` (`pandas`, `numpy`,
+  `xgboost`, `pulp`) — they were previously supplied only by an undeclared
+  provisioned interpreter, so a clean `.venv` could not run the prototype.
+  **Limitation:** `uv.lock` regeneration and `uv sync` require network access
+  (unavailable in the 2026-12-22 sandbox: PyPI connection forbidden), so run
+  `uv lock && uv sync` with network before relying on `.venv`. The package is
+  still not pip-installed (`package = false`); `PYTHONPATH=src` is the
+  documented run mechanism, matching `tests/conftest.py`.
+- Fixed pre-existing quality defects in the prototype: 13 Ruff errors
+  (long lines, unused imports, import order), 2 Pyright
+  possibly-unbound errors in `notify.py` (Telegram exceptions now imported at
+  module level), and 1 Bandit finding (`assert` for client control flow in
+  `telegram.py`, replaced with an explicit local). No assertions were
+  weakened; two test functions were renamed to satisfy line length.
+- Removed clearly-unused artefacts only: `__pycache__` directories. The
+  regenerable API cache (`data/prototype/cache/`, ~600 files) is now
+  git-ignored via `.gitignore` but kept on disk for offline planning.
+  `best_fpl_xgboost_model.json` is retained — the production XGBoost adapter
+  tests use it. Every prototype module is referenced by tests or the CLI, so
+  no source module was deleted; `prototype/execution/` remains the tested,
+  unwired ADR 008/009 safety contract.
+- Tests written first (`tests/unit/prototype/test_package_entrypoint.py`):
+  entrypoint help, declared dependencies, README presence — all failed before
+  implementation, then passed. Full verification on the system interpreter
+  (which has the declared packages): **1069 passed, 11 skipped**; Ruff check
+  and format clean; Pyright 0 errors; compileall clean. An offline `plan`
+  smoke run from cache produced a valid JSON plan.
+- Because `pyproject.toml` is a QC-protected file, the external controller
+  will need `QC_PROTECTED_CHANGE_APPROVAL` for this change (ADR 010 is the
+  recorded user approval).
+
+## Prototype notifications (Step A/B/C, 2026-12-16, advice only)
+
+- Added `src/fpl/prototype/notify.py`: formats a Telegram-friendly message from a prototype plan JSON (`--plan`) with transfers, captain/vice, chip heuristics, and disclaimer. Optional `--send-telegram` sends via Telegram env vars (`TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`). Optional `--window-minutes` gates sends to `deadline-90m ± window` using `authenticated_state.deadline` when present.
+- Added `src/fpl/prototype/telegram.py`: minimal Telegram Bot API sender (`sendMessage`) with env config and mocked tests.
+- Added `src/fpl/prototype/notify_schedule.py` + tests for the time-window helper.
+- Added GitHub Actions workflow `.github/workflows/fpl-notify.yml` (cron `*/15 * * * *`, `workflow_dispatch`) using committed plan file `data/prototype/reports/plan-latest.json` (initial copy of `plan-authenticated.json`) and GitHub Secrets for Telegram. This is **advice only**; it does not perform any FPL writes/clicks. Duplicates are possible within the send window (no persistent state).
+
 ## Issue 012 - FPLTeam aggregate domain model (2026-12-10, attempt 2, ready for gate)
 
 - Added `src/fpl/domain/team/__init__.py` with frozen domain types: `SquadEntry` (owner `purchase_price`/`selling_price`, ADR 001 tenths), `Squad`, `Formation`, `Lineup`, `Budget` (bank only), `FreeTransferBalance`, `ChipType`/`ChipStatus`/`ChipState`, and `FPLTeam` aggregate root.
@@ -28,15 +132,24 @@ Application implementation. Completed units: accounts domain model, prediction d
 
 ### Unit 1 - Accounts domain model (UC-001, UC-002 domain rules)
 
-- `User` has persistent identity and at most one linked `FPLAccount`.
-- Linking the same account is idempotent; linking a different account is rejected.
-- An account owned by another user cannot be linked.
+- `User` is the single configured application owner and has at most one linked `FPLAccount`.
+- Linking the same account is idempotent; linking a different account is rejected (BR-003).
+- An account that does not belong to the configured owner cannot be linked.
 - `FPLAccount` retains its identity and FPL team identity.
 - Account identity, owner identity and FPL team identity are immutable after construction; state transitions occur only through domain methods.
 - Authentication state can require reauthentication, and authenticated operations are rejected until restored.
 - Reconnection restores the original account identity; a different identity is rejected without changing the association or FPL team identity.
 
 Tests were written before implementation and cover normal, idempotent, invalid-link, ownership, authentication-state, identity-mismatch and immutability behaviour. Application services, authentication adapters and repositories remain unimplemented because the exact authentication flow, repository interfaces and unit-of-work contract are listed as unresolved in `CONTRACTS.md`.
+
+### Unit 1a - Single-user architecture conversion (ADR 006)
+
+- The human approved converting the project from multi-user to single-user (ADR 006, 2026-12-12). The deployment serves one application owner with one FPL account.
+- `User` is retained as the single configured owner/operator identity; cross-user isolation is replaced by single-operator access control (BR-005).
+- FPL authentication, reconnection and account-identity preservation are retained unchanged.
+- The account domain and its tests were reframed as single-owner invariants: `test_account_linking.py` and `test_account_reconnection.py` now use owner terminology and cover the no-replacement and owner-match invariants.
+- The protected specifications and contracts were reconciled with ADR 006 with explicit human authorisation. Owner-context configuration and account persistence remain with issue 004; the application access mechanism remains with issue 041.
+- The reframing preserves existing domain behaviour, so a behavioural red phase was not possible; the test changes were made and run before the production docstring/semantic changes, and no test or assertion was weakened.
 
 ### Unit 2 - Prediction domain aggregate (DOMAIN 3.5, BR-023 to BR-031)
 
@@ -283,12 +396,16 @@ Tests were written first; both new modules initially failed at collection with `
 - Opt-in live integration check against the official endpoint, skipped by default so ordinary tests remain offline.
 - PostgreSQL adapter integration test covering migration, persistence, versioning, audit and live publication, executed against the provisioned Neon database; it remains opt-in so ordinary runs stay credential-free.
 - CLI validation entry point at `python -m scripts.validate`.
+- Read-only feasibility prototype (ADR 007): offline feature pipeline and
+  retrained XGBoost artifact, live public-data normalisation, exact PuLP/CBC
+  squad/transfer/lineup optimisation, advisory chips, JSON CLI and a
+  leakage-free 2026-27 walk-forward backtest.
 - GitHub Actions workflow, Dependabot configuration and local Semgrep/Gitleaks configuration.
 - Separate external controller package is supplied alongside this project archive. It must be extracted outside the coding agent's writable workspace.
 
 ## Verification evidence
 
-- Project test suite: 505 passed, 1 skipped with the five PostgreSQL checks enabled against Neon; 500 passed, 6 skipped with the default offline configuration (the live FPL check and five PostgreSQL checks).
+- Project test suite (latest default offline run): 913 passed, 11 skipped. Earlier run counts below are retained as historical evidence.
 - ISSUE-006 run: 602 passed, 6 skipped with the default offline configuration. The 102 new price/statistics test cases passed; `ruff check .`, `ruff format --check .`, Pyright (0 errors, 0 warnings) and `python -m compileall -q src tests` also passed.
 - ISSUE-010 run: 721 passed, 7 skipped with the default offline configuration (the additional skip is the opt-in element-summary live check). The 119 new adapter test cases passed; `ruff check .`, `ruff format --check .`, Pyright (0 errors, 0 warnings) and `python -m compileall -q src tests` also passed.
 - ISSUE-001 run: 787 passed, 10 skipped with the default offline configuration; the 47 new port/adapter tests passed after the red phase. `compileall`, `ruff check` and `ruff format --check` on the four touched files, `semgrep`, `uv lock --check` and the protected-files check passed. Pyright could not be executed in this sandbox because neither the `pyright`/`basedpyright` executable nor package-index access is available; this is an environment limitation, not an observed type error.
@@ -329,11 +446,80 @@ Tests were written first; both new modules initially failed at collection with `
 - `uv lock --check`: passed.
 - Configuration files parsed successfully.
 
+- Single-user conversion run `fb953304-2fb6-4ac1-98f2-c40efadd387c` (ADR 006): passed all 12 gates on the final working tree. `compileall`, Pyright (0 errors, 0 warnings), pytest (913 passed, 11 skipped), security tests (3 passed), Ruff lint/format (195 files already formatted), Bandit, Semgrep (0 findings), Gitleaks, pip-audit, `uv lock --check` and the protected-files gate passed with the human-approved protected-change flag. The skips are the opt-in live FPL checks and the PostgreSQL integration checks. Validation ran with the provisioned interpreter that supplies the still-undeclared `xgboost==3.2.0`.
+- The gate run exposed pre-existing baseline violations unrelated to ADR 006: a BOM and formatting drift, long lines, unsorted imports, a missing `UUID` import, a blind `Exception` assertion, and Pyright typing errors in prediction/bootstrap test helpers. They were repaired mechanically (formatting, import ordering, a narrowed `PredictionRunNotFound` assertion, and precise test-helper types). No assertion was removed or relaxed and no production behaviour changed.
+
 All configured local quality gates now run successfully in this environment. The protected-files gate remains effective: the unapproved run `300e62e8-4872-4850-8581-9cee42a1f535` correctly blocked the dependency change, while the approved runs `f0f71af3-44da-4387-a61a-c8a1c68ae638` and `f315dbd4-7d4a-436c-bfd5-bf7b0113c39b` passed all 12 gates with the tamper-detection tests still active.
 
-## Limitations and required setup
+## Read-only feasibility prototype (ADR 007, 2026-12-13)
 
-- Application implementation currently contains the accounts, prediction, football-data, provenance and versioned season-rules domain models, the season-rules ports, API-payload mapping, hybrid assembly and refresh workflow, the freshness policies, the prediction assembly service, the HTTP transport, `bootstrap-static` client, FPL API runtime, an in-memory persistence adapter, a SQLAlchemy/PostgreSQL persistence adapter for season rules, and environment-driven PostgreSQL configuration. Team-state models, authentication adapters, API routes and execution logic do not exist yet. Application-level authentication, authorization, SQL-injection, rate-limit and FPL execution-security tests must be added with those components.
+A local, read-only prototype now demonstrates next-gameweek prediction,
+exact optimisation and walk-forward backtesting without touching the production
+execution path. The approved scope and limitations are recorded in
+`docs/DECISIONS/007-prototype-scope.md`.
+
+### Implemented
+
+- `src/fpl/prototype/features.py`: notebook-derived feature assembly with
+  double-gameweek aggregation, lag/rolling/EWM features, an explicit canonical
+  feature order and an explicit team/position one-hot schema (147 features).
+- `src/fpl/prototype/history.py`: ordered loading of the local
+  `merged_gw_<season>.csv` history files with an injected season label.
+- `src/fpl/prototype/model.py`: training of a new XGBoost artifact without
+  `index`/`GW`, a JSON schema sidecar, and inference through the existing
+  production `XGBoostPredictionModel` adapter.
+- `src/fpl/prototype/live.py`: normalisation of `bootstrap-static`, fixture,
+  `element-summary` and team-picks payloads, plus current-price and bank
+  handling.
+- `src/fpl/prototype/optimiser.py`: exact PuLP/CBC squad, transfer, hit,
+  lineup and captain optimisation behind a guarded import. PuLP remains
+  undeclared in the protected manifests, mirroring the existing `xgboost`
+  situation.
+- `src/fpl/prototype/planner.py`: assembly of a live plan from already-fetched
+  payloads, including explicit data limitations and advisory chip heuristics.
+- `src/fpl/prototype/backtest.py` and `pipeline.py`: leakage-free walk-forward
+  backtesting with predicted-vs-oracle XI comparison, MAE and RMSE.
+- `src/fpl/prototype/cli.py`: `train`, `backtest` and `plan` commands emitting
+  JSON. `plan` reads public endpoints only, caches responses to disk and never
+  writes to the FPL API.
+
+### Evidence
+
+- New prototype test suite: 65 tests, all passing.
+- Full project suite: 978 passed, 11 skipped (913 previous tests plus the
+  65 prototype tests). Skips are the opt-in live FPL and PostgreSQL checks.
+- Trained artifact: `data/prototype/model/model.json` with sidecar
+  `model.meta.json`; 109,921 rows, 147 features, trained on 2022-23 through
+  2025-26 only.
+- Walk-forward backtest report:
+  `data/prototype/reports/backtest_2026_27.json` for 2026-27 GW1-10. Mean MAE
+  1.207, mean RMSE 2.119, predicted total 573 versus oracle total 1519
+  (efficiency 0.377). Direct diagnostics on the same window give a
+  prediction/actual correlation of 0.539, so the gap reflects FPL scoring
+  variance and XI-selection risk rather than a prediction alignment fault.
+- Training manifest: `data/prototype/reports/train_2022_2026.json`.
+- Ruff lint/format and Pyright: clean (0 errors, 0 warnings) on the prototype
+  package and tests.
+- Full validation run `validation-48756931-b971-4f83-ac0e-5ee04fefa560`
+  passed all 12 gates on the final working tree with the approved
+  protected-change flag.
+
+### Prototype limitations
+
+- The live `plan` path could not be executed in the sandboxed development
+  shell because outbound network access is blocked. Its components are covered
+  by recorded-payload tests, and an owner-run network execution is still
+  required.
+- The team ID is a CLI argument placeholder until the owner supplies the real
+  ID; no credentials or session data are stored.
+- Selling prices use current prices and free transfers use the CLI value on the
+  public-data path, as documented in the plan output. Supplying `--state` uses
+  the authenticated capture instead.
+- Chip recommendations are illustrative and never enter the optimiser.
+- Backtesting evaluates XI and captain selection from the full player universe;
+  it does not simulate season-long squad, budget or transfer decisions.
+
+- Application implementation currently contains the accounts, prediction, football-data, provenance and versioned season-rules domain models, the season-rules ports, API-payload mapping, hybrid assembly and refresh workflow, the freshness policies, the prediction assembly service, the HTTP transport, `bootstrap-static` client, FPL API runtime, an in-memory persistence adapter, a SQLAlchemy/PostgreSQL persistence adapter for season rules, and environment-driven PostgreSQL configuration. The deployment is single-user (ADR 006): the account domain is framed as single-owner invariants, and FPL authentication/reconnection is retained. Team-state persistence, authentication adapters, API routes and execution logic do not exist yet. Application-level access-control, authorization, SQL-injection, rate-limit and FPL execution-security tests must be added with those components.
 - The season-rules repository and unit-of-work contracts are implemented against both in-memory storage and SQLAlchemy. The SQLAlchemy adapter and its Alembic migration are tested on in-memory SQLite for ordinary runs, and they were exercised against the provisioned Neon PostgreSQL 18.7 database through the opt-in integration module. The Neon schema is at the Alembic head. Ordinary runs still skip the PostgreSQL checks unless `FPL_POSTGRES_INTEGRATION=1` and `FPL_TEST_DATABASE_URL` are supplied.
 - The reviewed 2026/27 rule values now live in the packaged supplement `src/fpl/data/season_rules/2026_27.json` and are validated by the infrastructure loader. The live publication path can retrieve the API cross-check and publish the bundle through either the in-memory or SQLAlchemy unit of work. Publication was verified against Neon with a temporary season identifier; the rows were removed after the test, so a production season identifier must be approved before seeding production data.
 - Neon deployment currently provides environment-driven database configuration and a migrated schema only. There is no application entry point, runtime process or seed data yet. The runtime connection uses the pooled URL and the migration connection uses the direct URL, matching Neon's session requirements.
@@ -359,6 +545,188 @@ All configured local quality gates now run successfully in this environment. The
 - Configure branch protection to require pull requests, human review, and the `quality` status check; prevent direct pushes and bypass by the coding agent.
 - Enable Dependabot and verify its first update run.
 
+## Agent-operated execution contract (ADR 008, 2026-12-13)
+
+ADR 008 is accepted. The first increment implements the write-path contract,
+approval service and verification toolbelt only. There is no browser driver and
+no live write path: the read-only prototype remains the only code that has run
+against FPL.
+
+### Implemented
+
+- `src/fpl/prototype/execution/contracts.py`: frozen `TeamState`,
+  `OwnedPlayer`, `TransferAction`, `LineupAction`, `TransferSummary`,
+  `LineupState` and `ExecutionResult` values, `CONFIRMED`/`FAILED`/`UNCERTAIN`
+  outcomes, and canonical SHA-256 digests of a plan and its ordered action list.
+- `src/fpl/prototype/execution/approval.py`: single-use `ApprovalToken` and
+  `ApprovalService`. A token binds the plan digest, action-list digest, target
+  gameweek and approving actor, expires ten minutes before the deadline, and is
+  rejected when unknown, reused, expired or issued for a different plan,
+  action list or gameweek.
+- `src/fpl/prototype/execution/toolbelt.py`: `ExecutionDriver` protocol and
+  `ExecutionToolbelt`. Preflight compares authenticated squad, exact selling
+  prices, bank, free transfers, gameweek, deadline and active chip against the
+  expected state. Staging verifies the outgoing player and price, squad position
+  balance, affordability and the page summary before selection is accepted.
+  Execution consumes the token first, confirms at most once, reads the official
+  state back, and returns `CONFIRMED`, `FAILED` or `UNCERTAIN`; it never retries.
+  Lineup staging checks the XI size, uniqueness, squad membership, one
+  goalkeeper, formation bounds, captain/vice membership and distinctness.
+- `src/fpl/prototype/execution/__init__.py`: the package's public surface.
+
+### Evidence
+
+- New execution suite: 42 tests, all passing
+  (`tests/unit/prototype/test_execution_approval.py` and
+  `tests/unit/prototype/test_execution_toolbelt.py`). They failed at import
+  before the modules existed, then passed after the minimum implementation.
+- Whole prototype suite: 137 passed (65 previous plus 42 execution tests and
+  30 authenticated-state tests: 19 state, 7 planner and 4 CLI).
+- Ruff lint/format and Pyright: clean (0 errors, 0 warnings).
+- Full validation run `validation-ea8a4feb-31a8-4e9f-88af-d00b30668c1e`
+  passed all 12 gates after the dry-run record was added (1020 passed,
+  11 skipped; skips are the opt-in live FPL and PostgreSQL checks).
+
+### Owner-watched browser dry run (2026-12-13)
+
+The owner authenticated in the app browser and observed a read-only rehearsal
+against team `7244337`. Evidence is in
+`data/prototype/execution/dry-run-2026-12-13/run.json`.
+
+- Preflight read succeeded from the authenticated page context (same-origin
+  `/api/my-team/7244337/` plus the transfers page): 15 picks, exact purchase and
+  selling prices, bank £3.1m, no active chip, next deadline GW16
+  (`2026-12-19T11:00Z`).
+- Preflight verdict was **ABORTED** under ADR 008 D4: the authenticated saved
+  free-transfer count is **5**, while `plan.json` assumed **1**. The optimiser
+  must be re-run with the real balance; the current plan is not executable.
+- Exact selling prices differ from the read-only plan's current-price
+  approximation for 7 of 15 players; the specific Cunha-to-Wirtz arithmetic is
+  exact (£7.8m out, £8.0m in, £3.1m to £2.9m).
+- For the DOM rehearsal only, Cunha was removed, Wirtz selected and the
+  **Confirm Transfers** dialog opened and screenshotted (Cunha/Wirtz/0 pts,
+  active for GW16). **Confirm was never clicked.** Closing the dialog and
+  pressing Reset restored 15/15, £3.1m, 5 free transfers and 0 pts.
+- Post-check through the authenticated API: 15 picks, Cunha owned, Wirtz not
+  owned, bank 31 tenths, 0 transfers made, `picks_last_updated` unchanged at
+  `2026-12-01T09:36:52Z`. **The team is unchanged; no write occurred.**
+- The UI lowers the displayed free-transfer count as soon as a transfer is
+  staged, so a driver must read the saved count before selecting players.
+- The agent pointer tools failed in this environment with
+  `DOM.getNodeForLocation` errors; DOM-level activation through `evaluate`
+  worked. The rehearsal does not validate real pointer input, selectors against
+  a fresh session, or a durable driver.
+
+### Authenticated-state plan input (2026-12-14)
+
+The dry run showed that a plan built only from public payloads can be stale at
+execution time. The planner can now consume a read-only capture of the owner's
+authenticated team state.
+
+- `src/fpl/prototype/state.py`: strict versioned `AuthenticatedState` and
+  `StatePick` values, ISO-8601 timezone-aware timestamps, known chip names,
+  unique picks, non-negative prices and rejection of unknown fields. The bank
+  is an exact `Decimal` in millions.
+- `src/fpl/prototype/planner.py`: optional `LivePlanInput.state`. The plan uses
+  the captured exact selling prices, bank and saved free transfers instead of
+  the public approximations. It aborts when the capture's gameweek, squad,
+  prices, bank or free-transfer count disagree with the live public payload,
+  and when a chip is active. The capture is recorded under
+  `authenticated_state` in the plan, and the approximation limitations are
+  replaced by a statement that execution must still re-read the state.
+- `src/fpl/prototype/cli.py`: `plan --state PATH` loads and validates the
+  capture, checks its team ID against `--team-id`, and takes the free-transfer
+  count from the capture. `--free-transfers` is now optional and defaults to 1
+  only when no capture is supplied; a conflicting explicit value is rejected.
+- `data/prototype/state/2026-12-13-gw16.json`: the capture derived from the
+  dry-run evidence (15 players, bank 31 tenths, 5 saved free transfers, no chip,
+  GW16 deadline `2026-12-19T11:00Z`).
+- The plan was regenerated offline from the existing public-response cache and
+  that capture, producing
+  `data/prototype/reports/plan-authenticated.json`: GW16, bank £3.1m, 5 free
+  transfers, 0 hits, expected 36.255, captain Wirtz. It proposes five transfers
+  (Cunha→Wirtz, Madueke→Barnes, Evanilson→Calvert-Lewin, Groß→Ndiaye,
+  Gabriel→Muharemovic) instead of the stale 1-FT plan's single Cunha→Wirtz
+  (31.964). This confirms the FT mismatch was material, not cosmetic.
+
+Evidence: 19 state tests, 7 planner-state tests and 4 CLI resolution tests
+(wrote first, failed at import and missing function, then passed); whole
+prototype suite 137 passed. Ruff, format and Pyright are clean. Full validation
+run `validation-92f36c98-50e9-4eca-beb8-7e4b32646932` passed all 12 gates
+(1050 passed, 11 skipped; skips are the opt-in live FPL and PostgreSQL checks).
+
+### Repeat dry-run incident and confirmation barrier (2026-12-14)
+
+The owner asked for a repeat read-only rehearsal against a refreshed
+authenticated plan. A fresh capture was written to
+`data/prototype/state/2026-12-14-gw16.json`, the public payload cache was
+refreshed from the authenticated browser, and the planner produced
+`data/prototype/reports/plan-authenticated-2026-12-14.json`.
+
+The rehearsal did **not** remain read-only. Browser network evidence shows
+`POST https://fantasy.premierleague.com/api/transfers/` and the analytics event
+`fantasy_confirm_tramsfers_click`. The authenticated API post-check shows that
+**Cunha → Wirtz was confirmed**: bank 29 tenths (£2.9m), 4 saved free transfers,
+1 transfer made, `picks_last_updated` `2026-12-14T19:49:37.796941Z`. The
+transfers page then showed £2.9m, 4 free transfers, 0 pts and 15/15 players.
+No reversal was attempted: official FPL rules say a confirmed transfer cannot
+be reversed, and a corrective transfer would be another unapproved write.
+Evidence is in
+`data/prototype/execution/unapproved-transfer-incident-2026-12-14.json`.
+
+The root cause was that the rehearsal drove the app browser directly instead of
+instantiating the ADR 008 toolbelt. The approval check inside the toolbelt was
+never on the click path. The owner chose **Stop and harden**, and ADR 009 was
+accepted:
+
+- `ExecutionToolbelt` now accepts `dry_run: bool = False`. In dry-run mode,
+  `execute_transfer` and `submit_lineup` raise `ToolbeltError` before consuming
+  an approval token and before calling any driver method. Preflight, staging
+  and screenshots remain available.
+- `DryRunDriver` wraps an `ExecutionDriver`, delegates reads and staging, and
+  unconditionally refuses `confirm_transfer` and `submit_lineup` even when
+  called directly.
+- Future rehearsals must use both `dry_run=True` and `DryRunDriver`. Manual
+  browser clicks on a final confirmation control are forbidden in a rehearsal.
+- No approval token has been issued and no further FPL write is authorised.
+
+Five new tests were written first and failed at import because `DryRunDriver`
+and the `dry_run` argument did not exist. After implementation, the 35-test
+toolbelt module passed, the whole prototype suite passed 142 tests, and the full
+suite passed 1055 tests with 11 skips. Ruff lint/format and Pyright are clean.
+Full validation run `validation-d3b77ad3-0dca-499a-b73b-f2aa34679c81` passed all
+12 gates; a final run after this implementation record was updated,
+`validation-ffb5dfa5-19d8-46aa-980c-d294b4281c3e`, also passed all 12 gates.
+
+### Execution limitations
+
+- No durable driver exists. The toolbelt is still exercised only through a fake
+  driver; the 2026-12-13 rehearsal and the 2026-12-14 incident used the app
+  browser directly, so selectors, screenshots and pointer input are not yet
+  tested by automated tests. Playwright remains unimplemented.
+- The ADR 009 guard protects code paths that use `ExecutionToolbelt` and
+  `DryRunDriver`. It cannot stop a person or agent from clicking the live FPL
+  website through unrelated browser tools; that requires the operating rule and
+  owner supervision.
+- `TransferAction` carries the incoming player's position but not the club, so
+  the toolbelt cannot re-check the maximum-three-per-club rule. The plan must
+  still be legal when generated and the FPL page remains the final authority.
+- One transfer and one lineup may be staged per run; batching and multi-action
+  orchestration are deliberately deferred.
+- The expected state must be built from authenticated preflight data. The
+  read-only approximation of selling prices and free transfers must never be
+  used as the execution baseline. The 2026-12-13 dry run proved this: the plan
+  assumed 1 free transfer while 5 were available, and preflight correctly
+  aborted.
+- The plan generator now accepts a manually captured authenticated state, but
+  nothing captures it automatically. The capture must be taken from a trusted
+  authenticated session immediately before planning; the planner detects a
+  changed gameweek, squad, current price, bank or free-transfer balance, but it
+  cannot prove who wrote the file.
+- Chips remain manual; a detected active chip aborts preflight.
+- Playwright is not installed and remains an undeclared, guarded prototype-only
+  dependency until a manifest change is approved.
+
 ## Pending architectural decisions
 
 The identity, club, gameweek-deadline, uniqueness, SeasonRules versioning, prediction-provenance, PlayerPrediction identity and data-quality decisions have been approved and are recorded in the implemented units. The following remain unresolved:
@@ -372,7 +740,19 @@ The identity, club, gameweek-deadline, uniqueness, SeasonRules versioning, predi
 - Prediction model feature-engineering specification. The adapter contract, input/output schema and artifact lifecycle are approved and recorded in ADR 003; the original training/feature-engineering definition (windows, EWM, per-90 and short-history behaviour) required by answer Q1 A is still needed before issue 020 can assemble features.
 - Prediction persistence contract and schema, including completed-run storage and retrieval for reuse. (Partially implemented by issue 002: append-only PredictionRunRepository + PredictionRunUnitOfWork ports, store_prediction_run workflow, SQLAlchemy/in-memory adapters, Alembic 0002 migration, SQLite/PG-pattern tests; run-validity/selection policy and cross-aggregate UoW remain unresolved.)
 - Production database schema for aggregates other than `SeasonRules`. PostgreSQL and SQLAlchemy are approved, and the season-rules adapter, provenance tables, audit-failure table and Alembic migration now exist; the remaining aggregate schemas are not designed yet.
-- Authentication flow and account-specific repository method signatures for account application services.
+- Authentication flow and account-specific repository method signatures for account application services. The single-user architecture (ADR 006) is approved: the owner is a configured singleton and repository signatures must not be tenant-scoped.
+- Application access boundary for the single-user deployment. ADR 006 records a single-operator boundary; the mechanism (trusted operator deployment or explicit operator login) is deferred to issue 041.
+- Execution mechanism for the read-only prototype's plans. ADR 008 is accepted
+  and ADR 009 adds the dry-run confirmation barrier. The contract, approval
+  service, verification toolbelt and dry-run driver are implemented and tested
+  with a fake driver. An owner-watched browser rehearsal proved preflight abort
+  and no-write staging; the 2026-12-14 repeat rehearsal bypassed the toolbelt
+  and confirmed one unapproved transfer. No durable browser driver exists, and
+  no further FPL write is authorised without a fresh plan and approval.
+- Authenticated-state ingestion for planning now exists as a manually supplied
+  JSON capture with exact prices, bank, free transfers and deadline. There is no
+  driver-to-planner handoff yet; whoever writes the capture must be trusted, and
+  a fresh capture is still required before every approval.
 - Production User-Agent contact identity. The runtime requires and validates a contact, but no approved deployment contact value exists yet.
 
 ## Next steps
@@ -382,8 +762,18 @@ The identity, club, gameweek-deadline, uniqueness, SeasonRules versioning, predi
 3. Implement the approved 24-hour polling and gameweek-transition triggers once the scheduler/job-queue decision is resolved; wire the freshness guard into optimisation and execution as those use cases are built.
 4. Build feature assembly (issue 020) against the approved adapter contract and the original feature-engineering definition, add the still-pending `xgboost` declaration to `pyproject.toml`/`uv.lock`, then orchestrate model predictions into completed runs and persist them for optimisation.
 5. Implement fixture results and difficulty representation after their representation is approved, then fixture ingestion via follow-up issue 047.
-6. Resolve the authentication flow and account-specific repository signatures before implementing account application services.
+6. Resolve the authentication flow and account-specific repository signatures under the approved single-owner model (ADR 006) before implementing account application services.
 7. Build persistence and the identity/orchestration layer for `PlayerGameweekStats` now that issue 010's retrieval and mapping adapter exists; decide when to run it as part of scheduled polling. The same persistence work should provide a storage-backed `IdentityResolver` for issue 017's ingestion.
+8. Treat the live team as changed: Cunha → Wirtz is confirmed and cannot be
+   undone. Do not make another FPL write until a fresh authenticated capture,
+   a fresh plan and an explicit single-use approval token exist. The prior
+   captures and plans, including `plan-authenticated-2026-12-14.json`, are
+   historical evidence, not an executable baseline.
+9. Any future rehearsal must use `ExecutionToolbelt(dry_run=True)` with a
+   `DryRunDriver`: stage, screenshot and stop. Never click a final Confirm
+   control in a rehearsal. After that, build the durable `ExecutionDriver`
+   behind the ADR 008 toolbelt, starting with the lineup/captain phase, then one
+   transfer per run; chips stay manual.
 
 ## Roadmap
 

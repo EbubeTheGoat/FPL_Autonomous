@@ -47,6 +47,26 @@ def test_the_project_variable_supplies_both_connections() -> None:
     assert_equivalent(configuration.runtime_url, normalised(DIRECT_URL))
 
 
+def test_a_single_pooled_var_supplies_both_connections() -> None:
+    # Deployments with only one (pooled) connection string: setting just
+    # DATABASE_URL_POOLED must resolve runtime and migration URLs to it.
+    configuration = DatabaseConfiguration.from_environment(
+        {"DATABASE_URL_POOLED": POOLED_URL}
+    )
+
+    assert_equivalent(configuration.migration_url, normalised(POOLED_URL))
+    assert_equivalent(configuration.runtime_url, normalised(POOLED_URL))
+
+
+def test_a_single_project_pooled_var_supplies_both_connections() -> None:
+    configuration = DatabaseConfiguration.from_environment(
+        {"FPL_DATABASE_POOLED_URL": POOLED_URL}
+    )
+
+    assert_equivalent(configuration.migration_url, normalised(POOLED_URL))
+    assert_equivalent(configuration.runtime_url, normalised(POOLED_URL))
+
+
 def test_database_url_is_the_neon_fallback() -> None:
     configuration = DatabaseConfiguration.from_environment({"DATABASE_URL": DIRECT_URL})
 

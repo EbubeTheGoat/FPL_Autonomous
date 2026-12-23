@@ -16,7 +16,7 @@ Provide runnable application/worker entrypoints and deployment configuration.
 - [ ] No secrets in repo.
 
 ## Context
-ARCHITECTURE.md 17/21, IMPLEMENTATION.md limitations.
+ARCHITECTURE.md 17/21, IMPLEMENTATION.md limitations. Single-user conversion approved (ADR 006): deployment is single-tenant with one owner/account.
 
 ## Out of scope
 - No production credentials.

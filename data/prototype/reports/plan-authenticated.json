@@ -1,0 +1,489 @@
+{
+  "authenticated_state": {
+    "active_chip": null,
+    "bank": "3.1",
+    "bank_tenths": 31,
+    "captured_at": "2026-12-13T20:46:24+00:00",
+    "deadline": "2026-12-19T11:00:00+00:00",
+    "free_transfers": 5,
+    "gameweek": 15,
+    "picks": [
+      {
+        "current_price_tenths": 55,
+        "element_id": 350,
+        "position": "GK",
+        "purchase_price_tenths": 55,
+        "selling_price_tenths": 55
+      },
+      {
+        "current_price_tenths": 47,
+        "element_id": 412,
+        "position": "GK",
+        "purchase_price_tenths": 50,
+        "selling_price_tenths": 47
+      },
+      {
+        "current_price_tenths": 83,
+        "element_id": 4,
+        "position": "DEF",
+        "purchase_price_tenths": 80,
+        "selling_price_tenths": 81
+      },
+      {
+        "current_price_tenths": 56,
+        "element_id": 8,
+        "position": "DEF",
+        "purchase_price_tenths": 55,
+        "selling_price_tenths": 55
+      },
+      {
+        "current_price_tenths": 55,
+        "element_id": 391,
+        "position": "DEF",
+        "purchase_price_tenths": 55,
+        "selling_price_tenths": 55
+      },
+      {
+        "current_price_tenths": 52,
+        "element_id": 449,
+        "position": "DEF",
+        "purchase_price_tenths": 51,
+        "selling_price_tenths": 51
+      },
+      {
+        "current_price_tenths": 49,
+        "element_id": 330,
+        "position": "DEF",
+        "purchase_price_tenths": 45,
+        "selling_price_tenths": 47
+      },
+      {
+        "current_price_tenths": 80,
+        "element_id": 40,
+        "position": "MID",
+        "purchase_price_tenths": 75,
+        "selling_price_tenths": 77
+      },
+      {
+        "current_price_tenths": 63,
+        "element_id": 124,
+        "position": "MID",
+        "purchase_price_tenths": 59,
+        "selling_price_tenths": 61
+      },
+      {
+        "current_price_tenths": 80,
+        "element_id": 480,
+        "position": "MID",
+        "purchase_price_tenths": 80,
+        "selling_price_tenths": 80
+      },
+      {
+        "current_price_tenths": 62,
+        "element_id": 16,
+        "position": "MID",
+        "purchase_price_tenths": 62,
+        "selling_price_tenths": 62
+      },
+      {
+        "current_price_tenths": 78,
+        "element_id": 428,
+        "position": "MID",
+        "purchase_price_tenths": 80,
+        "selling_price_tenths": 78
+      },
+      {
+        "current_price_tenths": 94,
+        "element_id": 379,
+        "position": "FWD",
+        "purchase_price_tenths": 90,
+        "selling_price_tenths": 92
+      },
+      {
+        "current_price_tenths": 67,
+        "element_id": 79,
+        "position": "FWD",
+        "purchase_price_tenths": 66,
+        "selling_price_tenths": 66
+      },
+      {
+        "current_price_tenths": 58,
+        "element_id": 464,
+        "position": "FWD",
+        "purchase_price_tenths": 60,
+        "selling_price_tenths": 58
+      }
+    ],
+    "source": "owner-watched app browser dry run",
+    "team_id": 7244337,
+    "version": 1
+  },
+  "bank_before": "3.1",
+  "chips": [
+    {
+      "chip": "triple_captain",
+      "reason": "Captain projects 3.7 points; prototype threshold is 8.0.",
+      "recommended": false
+    },
+    {
+      "chip": "bench_boost",
+      "reason": "Bench projects 5.1 points; prototype threshold is 12.0.",
+      "recommended": false
+    },
+    {
+      "chip": "free_hit",
+      "reason": "Free Hit evaluation needs multi-gameweek fixture and availability analysis; out of prototype scope.",
+      "recommended": false
+    },
+    {
+      "chip": "wildcard",
+      "reason": "Wildcard evaluation needs medium-term squad value and fixture analysis; out of prototype scope.",
+      "recommended": false
+    }
+  ],
+  "free_transfers": 5,
+  "generated_at": "2026-12-14T19:26:29.705419+00:00",
+  "limitations": [
+    "Read-only prototype: it never writes to the official FPL API.",
+    "Prices, bank and free transfers come from the supplied authenticated capture; execution must re-read them live before approval and preflight.",
+    "Double gameweeks are collapsed to one row and treat the player as home if either fixture is home.",
+    "Chip output is illustrative advice only and never enters the optimiser."
+  ],
+  "model": {
+    "artifact": "data\\prototype\\model\\model.json",
+    "sha256": "1f8edbbceeddfdb46e4095882bb5226e088fa101de937780968abd188f6badad"
+  },
+  "picks_gameweek": 15,
+  "plan": {
+    "bank_after": "6.2",
+    "bench": [
+      {
+        "club": "Man Utd",
+        "name": "Lammens",
+        "player_id": 412,
+        "position": "GK",
+        "predicted_points": 1.326,
+        "price": "4.7",
+        "selling_price": "4.7"
+      },
+      {
+        "club": "Leeds",
+        "name": "Bogle",
+        "player_id": 330,
+        "position": "DEF",
+        "predicted_points": 2.124,
+        "price": "4.9",
+        "selling_price": "4.7"
+      },
+      {
+        "club": "Arsenal",
+        "name": "Calafiori",
+        "player_id": 8,
+        "position": "DEF",
+        "predicted_points": 0.898,
+        "price": "5.6",
+        "selling_price": "5.5"
+      },
+      {
+        "club": "Newcastle",
+        "name": "Wissa",
+        "player_id": 464,
+        "position": "FWD",
+        "predicted_points": 0.771,
+        "price": "5.8",
+        "selling_price": "5.8"
+      }
+    ],
+    "captain": 366,
+    "expected_points": 36.255,
+    "formation": [
+      3,
+      5,
+      2
+    ],
+    "hits": 0,
+    "net_expected_points": 36.255,
+    "squad": [
+      {
+        "club": "Arsenal",
+        "name": "Calafiori",
+        "player_id": 8,
+        "position": "DEF",
+        "predicted_points": 0.898,
+        "price": "5.6",
+        "selling_price": "5.5"
+      },
+      {
+        "club": "Chelsea",
+        "name": "Rogers",
+        "player_id": 40,
+        "position": "MID",
+        "predicted_points": 3.262,
+        "price": "8.0",
+        "selling_price": "7.7"
+      },
+      {
+        "club": "Man City",
+        "name": "Ndiaye",
+        "player_id": 237,
+        "position": "MID",
+        "predicted_points": 3.17,
+        "price": "5.6",
+        "selling_price": "5.6"
+      },
+      {
+        "club": "Leeds",
+        "name": "Bogle",
+        "player_id": 330,
+        "position": "DEF",
+        "predicted_points": 2.124,
+        "price": "4.9",
+        "selling_price": "4.7"
+      },
+      {
+        "club": "Leeds",
+        "name": "Muharemovi\u0107",
+        "player_id": 334,
+        "position": "DEF",
+        "predicted_points": 2.701,
+        "price": "5.3",
+        "selling_price": "5.3"
+      },
+      {
+        "club": "Leeds",
+        "name": "Calvert-Lewin",
+        "player_id": 346,
+        "position": "FWD",
+        "predicted_points": 3.308,
+        "price": "6.3",
+        "selling_price": "6.3"
+      },
+      {
+        "club": "Liverpool",
+        "name": "A.Becker",
+        "player_id": 350,
+        "position": "GK",
+        "predicted_points": 2.71,
+        "price": "5.5",
+        "selling_price": "5.5"
+      },
+      {
+        "club": "Liverpool",
+        "name": "Wirtz",
+        "player_id": 366,
+        "position": "MID",
+        "predicted_points": 3.697,
+        "price": "8.0",
+        "selling_price": "8.0"
+      },
+      {
+        "club": "Liverpool",
+        "name": "Isak",
+        "player_id": 379,
+        "position": "FWD",
+        "predicted_points": 2.738,
+        "price": "9.4",
+        "selling_price": "9.2"
+      },
+      {
+        "club": "Man City",
+        "name": "Gvardiol",
+        "player_id": 391,
+        "position": "DEF",
+        "predicted_points": 2.29,
+        "price": "5.5",
+        "selling_price": "5.5"
+      },
+      {
+        "club": "Man Utd",
+        "name": "Lammens",
+        "player_id": 412,
+        "position": "GK",
+        "predicted_points": 1.326,
+        "price": "4.7",
+        "selling_price": "4.7"
+      },
+      {
+        "club": "Newcastle",
+        "name": "Hall",
+        "player_id": 449,
+        "position": "DEF",
+        "predicted_points": 2.436,
+        "price": "5.2",
+        "selling_price": "5.1"
+      },
+      {
+        "club": "Newcastle",
+        "name": "Barnes",
+        "player_id": 453,
+        "position": "MID",
+        "predicted_points": 3.635,
+        "price": "6.5",
+        "selling_price": "6.5"
+      },
+      {
+        "club": "Newcastle",
+        "name": "Wissa",
+        "player_id": 464,
+        "position": "FWD",
+        "predicted_points": 0.771,
+        "price": "5.8",
+        "selling_price": "5.8"
+      },
+      {
+        "club": "Nott'm Forest",
+        "name": "Gibbs-White",
+        "player_id": 480,
+        "position": "MID",
+        "predicted_points": 2.61,
+        "price": "8.0",
+        "selling_price": "8.0"
+      }
+    ],
+    "starting_xi": [
+      {
+        "club": "Liverpool",
+        "name": "A.Becker",
+        "player_id": 350,
+        "position": "GK",
+        "predicted_points": 2.71,
+        "price": "5.5",
+        "selling_price": "5.5"
+      },
+      {
+        "club": "Leeds",
+        "name": "Muharemovi\u0107",
+        "player_id": 334,
+        "position": "DEF",
+        "predicted_points": 2.701,
+        "price": "5.3",
+        "selling_price": "5.3"
+      },
+      {
+        "club": "Newcastle",
+        "name": "Hall",
+        "player_id": 449,
+        "position": "DEF",
+        "predicted_points": 2.436,
+        "price": "5.2",
+        "selling_price": "5.1"
+      },
+      {
+        "club": "Man City",
+        "name": "Gvardiol",
+        "player_id": 391,
+        "position": "DEF",
+        "predicted_points": 2.29,
+        "price": "5.5",
+        "selling_price": "5.5"
+      },
+      {
+        "club": "Liverpool",
+        "name": "Wirtz",
+        "player_id": 366,
+        "position": "MID",
+        "predicted_points": 3.697,
+        "price": "8.0",
+        "selling_price": "8.0"
+      },
+      {
+        "club": "Newcastle",
+        "name": "Barnes",
+        "player_id": 453,
+        "position": "MID",
+        "predicted_points": 3.635,
+        "price": "6.5",
+        "selling_price": "6.5"
+      },
+      {
+        "club": "Chelsea",
+        "name": "Rogers",
+        "player_id": 40,
+        "position": "MID",
+        "predicted_points": 3.262,
+        "price": "8.0",
+        "selling_price": "7.7"
+      },
+      {
+        "club": "Man City",
+        "name": "Ndiaye",
+        "player_id": 237,
+        "position": "MID",
+        "predicted_points": 3.17,
+        "price": "5.6",
+        "selling_price": "5.6"
+      },
+      {
+        "club": "Nott'm Forest",
+        "name": "Gibbs-White",
+        "player_id": 480,
+        "position": "MID",
+        "predicted_points": 2.61,
+        "price": "8.0",
+        "selling_price": "8.0"
+      },
+      {
+        "club": "Leeds",
+        "name": "Calvert-Lewin",
+        "player_id": 346,
+        "position": "FWD",
+        "predicted_points": 3.308,
+        "price": "6.3",
+        "selling_price": "6.3"
+      },
+      {
+        "club": "Liverpool",
+        "name": "Isak",
+        "player_id": 379,
+        "position": "FWD",
+        "predicted_points": 2.738,
+        "price": "9.4",
+        "selling_price": "9.2"
+      }
+    ],
+    "transfers": [
+      {
+        "in_name": "Wirtz",
+        "in_player_id": 366,
+        "out_name": "Cunha",
+        "out_player_id": 428
+      },
+      {
+        "in_name": "Barnes",
+        "in_player_id": 453,
+        "out_name": "Madueke",
+        "out_player_id": 16
+      },
+      {
+        "in_name": "Calvert-Lewin",
+        "in_player_id": 346,
+        "out_name": "Evanilson",
+        "out_player_id": 79
+      },
+      {
+        "in_name": "Ndiaye",
+        "in_player_id": 237,
+        "out_name": "Gro\u00df",
+        "out_player_id": 124
+      },
+      {
+        "in_name": "Muharemovi\u0107",
+        "in_player_id": 334,
+        "out_name": "Gabriel",
+        "out_player_id": 4
+      }
+    ],
+    "vice_captain": 453
+  },
+  "rules": {
+    "hit_cost": 4,
+    "max_per_club": 3,
+    "squad_size": 15,
+    "starters": 11
+  },
+  "season": "2026-27",
+  "target_gameweek": {
+    "name": "Gameweek 16",
+    "number": 16
+  }
+}

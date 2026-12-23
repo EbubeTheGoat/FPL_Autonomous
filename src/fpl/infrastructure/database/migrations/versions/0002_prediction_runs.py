@@ -1,4 +1,4 @@
-﻿"""Create prediction-run persistence tables.
+"""Create prediction-run persistence tables.
 
 Revision ID: 0002_prediction_runs
 Revises: 0001_season_rules
@@ -74,6 +74,8 @@ def upgrade() -> None:
 
 def downgrade() -> None:
     op.drop_table("player_predictions")
-    op.drop_index("ix_prediction_runs_prediction_timestamp", table_name="prediction_runs")
+    op.drop_index(
+        "ix_prediction_runs_prediction_timestamp", table_name="prediction_runs"
+    )
     op.drop_index("ix_prediction_runs_target_gameweek_id", table_name="prediction_runs")
     op.drop_table("prediction_runs")

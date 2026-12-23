@@ -7,7 +7,12 @@ import pytest
 
 from fpl.application.prediction_runs import store_prediction_run
 from fpl.domain.data_quality import DataQuality
-from fpl.domain.predictions import ModelVersion, PlayerPrediction, PredictionRun
+from fpl.domain.predictions import (
+    ModelVersion,
+    PlayerPrediction,
+    PredictionRun,
+    PredictionRunNotFound,
+)
 from fpl.domain.provenance import DataSnapshot
 from fpl.infrastructure.persistence.memory import (
     InMemoryDatabase,
@@ -77,5 +82,5 @@ def test_store_prediction_run_rolls_back_on_commit_failure() -> None:
         store_prediction_run(run, BrokenUnitOfWork(database))
 
     with InMemoryPredictionRunUnitOfWork(database) as unit_of_work:
-        with pytest.raises(Exception):
+        with pytest.raises(PredictionRunNotFound):
             unit_of_work.prediction_runs.get(run.id)

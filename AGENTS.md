@@ -2,13 +2,13 @@
 
 ## 1. Project overview
 
-You are working on a multi-user autonomous FPL Classic team-management system.
+You are working on a single-user autonomous FPL Classic team-management system.
 
-The system uses an existing XGBoost player-points prediction model to help manage users' FPL teams.
+The system uses an existing XGBoost player-points prediction model to help manage the application owner's FPL team.
 
 Its responsibilities include:
 
-- Synchronising users' actual FPL teams.
+- Synchronising the owner's actual FPL team.
 - Retrieving player, fixture, and gameweek data.
 - Predicting player points for the next gameweek.
 - Optimising squads, transfers, lineups, and chip opportunities.
@@ -310,8 +310,8 @@ Respect the established domain model.
 
 Important distinctions:
 
-- `User`, `FPLAccount`, and `FPLTeam` have separate identities.
-- One application user owns exactly one FPL account.
+- `User` (the single application owner), `FPLAccount`, and `FPLTeam` have separate identities.
+- The single application owner owns exactly one FPL account.
 - `FPLTeam` represents actual synchronised team state.
 - `TeamManagementPlan` represents proposed changes and must not mutate actual team state during planning.
 - `PredictionRun` represents a completed prediction batch and is shared across teams.

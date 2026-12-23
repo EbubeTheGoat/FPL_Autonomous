@@ -2,9 +2,15 @@ from __future__ import annotations
 
 from dataclasses import FrozenInstanceError
 from decimal import Decimal
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import pytest
+from tests.unit.domain.team.helpers import (
+    make_chip_state,
+    make_valid_entries,
+    make_valid_lineup,
+    make_valid_team,
+)
 
 from fpl.domain.football_data import SeasonRules
 from fpl.domain.team import (
@@ -13,12 +19,6 @@ from fpl.domain.team import (
     FreeTransferBalance,
     InvalidFPLTeam,
     Squad,
-)
-from tests.unit.domain.team.helpers import (
-    make_chip_state,
-    make_valid_entries,
-    make_valid_lineup,
-    make_valid_team,
 )
 
 

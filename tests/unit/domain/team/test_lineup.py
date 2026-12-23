@@ -3,15 +3,13 @@ from __future__ import annotations
 from uuid import UUID, uuid4
 
 import pytest
+from tests.unit.domain.team.helpers import build_squad_and_selection, make_valid_lineup
 
 from fpl.domain.football_data import SeasonRules
 from fpl.domain.team import Formation, InvalidLineup, Lineup
-from tests.unit.domain.team.helpers import build_squad_and_selection, make_valid_lineup
 
 
-def test_lineup_accepts_valid_state(
-    season_id: UUID, season_rules: SeasonRules
-) -> None:
+def test_lineup_accepts_valid_state(season_id: UUID, season_rules: SeasonRules) -> None:
     squad, lineup = make_valid_lineup(season_id)
 
     lineup.validate_against(squad, season_rules.rules.lineup)

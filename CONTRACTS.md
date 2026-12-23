@@ -93,22 +93,22 @@ Domain validation must remain independent of Pydantic where practical.
 
 ## 3.1 Account module
 
-**Owns:** User, FPLAccount and user preferences.
+**Owns:** The single application owner (`User`), `FPLAccount` and management preferences.
 
 ### Responsibilities
 
-- Maintain application user identity.
-- Associate one FPL account with one application user.
+- Maintain application owner identity.
+- Associate one FPL account with the single application owner.
 - Preserve FPL account identity during reconnection.
 - Manage authentication state.
-- Retrieve user preferences.
+- Retrieve management preferences.
 - Record preference versions.
 
 ### Required inputs
 
 Depending on the operation:
 
-- Application user identity.
+- Application owner identity.
 - FPL authentication information.
 - Existing FPL account identity.
 - Updated preference values.
@@ -118,7 +118,7 @@ Depending on the operation:
 - Account connection result.
 - FPL account identity.
 - Authentication status.
-- User preference data.
+- Management preference data.
 - Preference version.
 - Reconnection result.
 
@@ -127,7 +127,7 @@ Depending on the operation:
 May depend on:
 
 - Account repository abstraction.
-- User repository abstraction.
+- Owner repository abstraction.
 - Authentication adapter interface.
 - Preference persistence.
 
@@ -139,10 +139,10 @@ Must not depend on:
 
 ### Important constraints
 
-- One application user has exactly one associated FPL account.
+- The single application owner has exactly one associated FPL account.
 - Reconnection must preserve account identity.
 - A different FPL account must not silently replace the existing one.
-- User data must remain isolated.
+- The deployment must prevent unauthorised access to the single owner's data.
 
 ---
 
@@ -573,7 +573,7 @@ They do not imply that every operation needs its own class.
 
 ### Input
 
-- Application user identity or FPL account identity.
+- Application owner identity or FPL account identity.
 - Authentication context.
 
 ### Output
@@ -740,7 +740,7 @@ They do not imply that every operation needs its own class.
 
 ### Input
 
-- Application user identity.
+- Application owner identity.
 - TeamManagementPlan identity.
 - Plan version.
 
@@ -930,7 +930,7 @@ A repository should not:
 
 | Repository responsibility | Primary data |
 |---|---|
-| User/account persistence | User, FPLAccount and preferences |
+| Owner/account persistence | Application owner (User), FPLAccount and preferences |
 | Player data persistence | Player, PlayerSeason and PlayerGameweekStats |
 | Fixture/season persistence | Season, Gameweek, Fixture and SeasonRules |
 | Team persistence | FPLTeam |
@@ -1291,14 +1291,14 @@ Sensitive authentication information must never be included.
 
 # 10. API contracts
 
-The API exposes application operations to authenticated users.
+The API exposes application operations to the authenticated application owner.
 
 The exact routes and JSON schemas will be defined separately.
 
 The API must follow these rules:
 
 1. Request and response schemas are separate from domain entities.
-2. Every protected operation verifies user ownership.
+2. Every protected operation enforces the single-operator access boundary.
 3. Endpoints invoke application operations rather than implementing business workflows.
 4. Responses must communicate validation and business-rule failures clearly.
 5. Long-running workflows should not require an HTTP request to remain open.

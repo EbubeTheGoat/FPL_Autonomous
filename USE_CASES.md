@@ -30,7 +30,7 @@ Use cases describe observable system behaviour. They do not require every step t
 
 | Actor | Responsibility |
 |---|---|
-| Application User | Connects an FPL account, configures preferences, reviews plans and approves or rejects actions |
+| Application User (the single owner) | Connects the FPL account, configures preferences, reviews plans and approves or rejects actions |
 | FPL Platform | Provides authoritative team state and accepts team-management operations |
 | Prediction System | Generates player-point predictions using the trained XGBoost model |
 | Optimisation System | Evaluates candidate squads, transfers, lineups and chips |
@@ -106,10 +106,11 @@ This is the overall workflow. Individual use cases below describe its constituen
 2. System reauthenticates or refreshes the existing connection.
 3. System preserves the existing account association.
 
-**C. Account is associated with another application user**
+**C. Account does not match the configured owner**
 
 1. System rejects the association.
-2. System does not expose the other user's account information.
+2. System does not expose any other account information.
+3. The existing association remains unchanged.
 
 ### Postconditions
 
@@ -845,7 +846,7 @@ This is the overall workflow. Individual use cases below describe its constituen
 
 ### Preconditions
 
-- User has enabled automatic execution.
+- Automatic execution is enabled for the single account.
 - A valid plan exists.
 - No explicit user response has been received.
 - The gameweek deadline is approaching.
@@ -1178,7 +1179,7 @@ This is the overall workflow. Individual use cases below describe its constituen
 
 ### Main flow
 
-1. Scheduler identifies users requiring planning.
+1. Scheduler identifies whether the single connected account requires planning.
 2. System retrieves current team state.
 3. System retrieves relevant current data.
 4. System determines whether a new PredictionRun is required.
@@ -1190,7 +1191,7 @@ This is the overall workflow. Individual use cases below describe its constituen
 
 ### Alternative flows
 
-**A. User account is disconnected**
+**A. The owner's account is disconnected**
 
 - Planning requiring authenticated team state is deferred.
 

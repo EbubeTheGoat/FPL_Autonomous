@@ -4,10 +4,10 @@ from decimal import Decimal
 from uuid import UUID, uuid4
 
 import pytest
+from tests.unit.domain.team.helpers import make_entry, make_valid_entries
 
 from fpl.domain.football_data import Position, SeasonRules
 from fpl.domain.team import InvalidSquad, Squad
-from tests.unit.domain.team.helpers import make_entry, make_valid_entries
 
 
 def test_squad_entry_preserves_owner_prices(season_id: UUID) -> None:
@@ -79,9 +79,7 @@ def test_squad_rejects_duplicate_player(
         )
 
 
-def test_squad_rejects_wrong_size(
-    season_id: UUID, season_rules: SeasonRules
-) -> None:
+def test_squad_rejects_wrong_size(season_id: UUID, season_rules: SeasonRules) -> None:
     with pytest.raises(InvalidSquad):
         Squad(entries=make_valid_entries(season_id)[:-1]).validate_against(
             season_rules.rules.squad, season_id

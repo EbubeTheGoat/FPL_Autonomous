@@ -1,0 +1,142 @@
+{
+  "run_id": "dry-run-2026-12-13",
+  "kind": "owner-watched browser dry run (no write)",
+  "recorded_at": "2026-12-13T20:46:24Z",
+  "team_id": 7244337,
+  "target_gameweek": {
+    "number": 16,
+    "name": "Gameweek 16",
+    "deadline_utc": "2026-12-19T11:00:00Z",
+    "deadline_local": "Sat 19 Dec, 12:00"
+  },
+  "observed_state": {
+    "source": "authenticated same-origin /api/my-team/7244337/ plus the transfers page",
+    "bank_tenths": 31,
+    "bank": "3.1",
+    "free_transfers_ui": 5,
+    "active_chip": null,
+    "chips_available": {
+      "wildcard": true,
+      "free_hit": true,
+      "bench_boost": true,
+      "triple_captain": true
+    },
+    "squad_size": 15,
+    "squad": [
+      {"element_id": 350, "name": "A.Becker", "position": "GK", "club_id": 14, "purchase_price_tenths": 55, "selling_price_tenths": 55, "current_price_tenths": 55, "status": "a"},
+      {"element_id": 412, "name": "Lammens", "position": "GK", "club_id": 16, "purchase_price_tenths": 50, "selling_price_tenths": 47, "current_price_tenths": 47, "status": "a"},
+      {"element_id": 4, "name": "Gabriel", "position": "DEF", "club_id": 1, "purchase_price_tenths": 80, "selling_price_tenths": 81, "current_price_tenths": 83, "status": "a"},
+      {"element_id": 8, "name": "Calafiori", "position": "DEF", "club_id": 1, "purchase_price_tenths": 55, "selling_price_tenths": 55, "current_price_tenths": 56, "status": "a"},
+      {"element_id": 391, "name": "Gvardiol", "position": "DEF", "club_id": 15, "purchase_price_tenths": 55, "selling_price_tenths": 55, "current_price_tenths": 55, "status": "a"},
+      {"element_id": 449, "name": "Hall", "position": "DEF", "club_id": 17, "purchase_price_tenths": 51, "selling_price_tenths": 51, "current_price_tenths": 52, "status": "a"},
+      {"element_id": 330, "name": "Bogle", "position": "DEF", "club_id": 13, "purchase_price_tenths": 45, "selling_price_tenths": 47, "current_price_tenths": 49, "status": "a"},
+      {"element_id": 40, "name": "Rogers", "position": "MID", "club_id": 6, "purchase_price_tenths": 75, "selling_price_tenths": 77, "current_price_tenths": 80, "status": "a"},
+      {"element_id": 124, "name": "Groß", "position": "MID", "club_id": 5, "purchase_price_tenths": 59, "selling_price_tenths": 61, "current_price_tenths": 63, "status": "a"},
+      {"element_id": 480, "name": "Gibbs-White", "position": "MID", "club_id": 18, "purchase_price_tenths": 80, "selling_price_tenths": 80, "current_price_tenths": 80, "status": "a"},
+      {"element_id": 16, "name": "Madueke", "position": "MID", "club_id": 1, "purchase_price_tenths": 62, "selling_price_tenths": 62, "current_price_tenths": 62, "status": "a"},
+      {"element_id": 428, "name": "Cunha", "position": "MID", "club_id": 16, "purchase_price_tenths": 80, "selling_price_tenths": 78, "current_price_tenths": 78, "status": "d", "chance_of_playing_next_round": 75, "news": "Unspecified injury - 75% chance of playing"},
+      {"element_id": 379, "name": "Isak", "position": "FWD", "club_id": 14, "purchase_price_tenths": 90, "selling_price_tenths": 92, "current_price_tenths": 94, "status": "a"},
+      {"element_id": 79, "name": "Evanilson", "position": "FWD", "club_id": 3, "purchase_price_tenths": 66, "selling_price_tenths": 66, "current_price_tenths": 67, "status": "a"},
+      {"element_id": 464, "name": "Wissa", "position": "FWD", "club_id": 17, "purchase_price_tenths": 60, "selling_price_tenths": 58, "current_price_tenths": 58, "status": "a"}
+    ],
+    "transfers": {
+      "bank_tenths": 31,
+      "cost": 4,
+      "limit": 5,
+      "made": 0,
+      "status": "cost",
+      "value_tenths": 979
+    },
+    "picks_last_updated": "2026-12-01T09:36:52.425609Z"
+  },
+  "plan_under_test": {
+    "source": "data/prototype/reports/plan.json",
+    "generated_at": "2026-12-13T11:26:17.879095+00:00",
+    "picks_gameweek": 15,
+    "target_gameweek": 16,
+    "transfer": {"out_element_id": 428, "out_name": "Cunha", "in_element_id": 366, "in_name": "Wirtz"},
+    "bank_before": "3.1",
+    "bank_after": "2.9",
+    "free_transfers_assumed": 1,
+    "hits": 0,
+    "captain": 366,
+    "vice_captain": 40
+  },
+  "incoming_player": {
+    "element_id": 366,
+    "name": "Wirtz",
+    "position": "MID",
+    "club_id": 14,
+    "current_price_tenths": 80,
+    "status": "a",
+    "chance_of_playing_next_round": 100
+  },
+  "preflight": {
+    "verdict": "ABORTED",
+    "squad_matches_plan": true,
+    "bank_matches_plan": true,
+    "deadline_is_next_gameweek": true,
+    "no_active_chip": true,
+    "incoming_player_available": true,
+    "free_transfers_actual": 5,
+    "free_transfers_plan": 1,
+    "material_mismatches": [
+      "free transfers: authenticated UI reports 5, plan assumed 1 (ADR 008 D4 requires abort)"
+    ],
+    "selling_price_approximations_that_differ_from_the_plan": [
+      {"element_id": 4, "name": "Gabriel", "plan": "8.3", "actual": "8.1"},
+      {"element_id": 8, "name": "Calafiori", "plan": "5.6", "actual": "5.5"},
+      {"element_id": 40, "name": "Rogers", "plan": "8.0", "actual": "7.7"},
+      {"element_id": 124, "name": "Groß", "plan": "6.3", "actual": "6.1"},
+      {"element_id": 330, "name": "Bogle", "plan": "4.9", "actual": "4.7"},
+      {"element_id": 379, "name": "Isak", "plan": "9.4", "actual": "9.2"},
+      {"element_id": 79, "name": "Evanilson", "plan": "6.7", "actual": "6.6"}
+    ],
+    "transfer_arithmetic_matches": true,
+    "arithmetic": "3.1 + 7.8 - 8.0 = 2.9 (bank after matches the plan)"
+  },
+  "staging": {
+    "performed_for_dom_rehearsal_only": true,
+    "plan_approved": false,
+    "out_selected": "Cunha",
+    "in_selected": "Wirtz",
+    "ui_after_selection": {
+      "players_selected": "15 / 15",
+      "budget": "2.9",
+      "free_transfers_displayed": 4,
+      "cost": "0 pts"
+    },
+    "note": "The UI's free-transfer count drops from 5 to 4 as soon as the transfer is staged, so a driver must read it before selecting players.",
+    "confirmation_dialog": {
+      "title": "Confirm Transfers",
+      "out": "Cunha",
+      "in": "Wirtz",
+      "cost": "0 pts",
+      "total_cost": "0 pts",
+      "active_for": "Gameweek 16 (Sat 19 Dec 12:00)",
+      "buttons": ["Close", "Change transfers", "Confirm"]
+    },
+    "confirm_clicked": false,
+    "cleanup": "dialog closed with Close, then Reset cleared the staged transfer; UI returned to 15/15, budget 3.1, free transfers 5, cost 0 pts"
+  },
+  "write_performed": false,
+  "post_check": {
+    "source": "authenticated /api/my-team/7244337/",
+    "squad_size": 15,
+    "owns_cunha_428": true,
+    "owns_wirtz_366": false,
+    "bank_tenths": 31,
+    "transfers_made": 0,
+    "picks_last_updated": "2026-12-01T09:36:52.425609Z",
+    "conclusion": "team unchanged"
+  },
+  "findings": [
+    "Authenticated team read works from the page context and exposes exact purchase/selling prices, bank and chip status.",
+    "The saved free-transfer count is only exposed by the authenticated transfers UI; /api/my-team exposes transfers.limit and transfers.made but not the saved count.",
+    "The plan is not executable under ADR 008 D4 because it assumed 1 free transfer while 5 are available.",
+    "Selling-price approximations in the read-only plan differ for 7 of 15 players; the specific Cunha-to-Wirtz transfer and bank arithmetic are exact.",
+    "The agent pointer tools failed in this environment with DOM.getNodeForLocation errors; DOM-level activation through evaluate worked. A production driver must use real, asserted clicks and verify each resulting state.",
+    "No transfer was confirmed and the team state was unchanged after cleanup."
+  ],
+  "next_step": "Regenerate the plan with the authenticated free-transfer balance (5) and exact selling prices, then repeat the dry run against that plan. Do not approve or execute the current plan."
+}

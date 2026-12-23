@@ -1,7 +1,9 @@
-"""Identity and account domain model.
+"""Identity and account domain model for the single-user deployment.
 
-A :class:`User` owns at most one :class:`FPLAccount`. Linking is irreversible:
-the connected FPL account identity must be preserved across reauthentication.
+The deployment has one configured application owner, represented by
+:class:`User`. That owner owns at most one :class:`FPLAccount`. Linking is
+irreversible: the connected FPL account identity must be preserved across
+reauthentication.
 """
 
 from __future__ import annotations
@@ -18,11 +20,11 @@ class AccountError(DomainError):
 
 
 class AccountAlreadyLinked(AccountError):
-    """Raised when a user attempts to replace an existing FPL account."""
+    """Raised when the application owner attempts to replace their FPL account."""
 
 
 class AccountOwnershipError(AccountError):
-    """Raised when linking an FPL account owned by another user."""
+    """Raised when an FPL account does not belong to the application owner."""
 
 
 class AccountIdentityMismatch(AccountError):
@@ -42,7 +44,7 @@ class AccountStatus(Enum):
 
 @dataclass(frozen=True)
 class FPLAccount:
-    """A user's connected Fantasy Premier League account."""
+    """The application owner's connected Fantasy Premier League account."""
 
     id: UUID
     user_id: UUID
@@ -80,7 +82,12 @@ class FPLAccount:
 
 @dataclass(frozen=True)
 class User:
-    """An application user who owns at most one FPL account."""
+    """The single application owner, who owns at most one FPL account.
+
+    ``user_id`` on :class:`FPLAccount` references this configured owner and is
+    retained for audit. Deployment-level singularity is enforced by the
+    application/configuration layer, not by this domain object.
+    """
 
     id: UUID
     _account_id: UUID | None = field(
@@ -93,12 +100,14 @@ class User:
         return self._account_id
 
     def link_account(self, account: FPLAccount) -> None:
-        """Associate the user's FPL account, preserving an existing link."""
+        """Associate the owner's FPL account, preserving an existing link."""
         if account.user_id != self.id:
-            raise AccountOwnershipError("FPL account belongs to another user")
+            raise AccountOwnershipError(
+                "FPL account does not belong to the configured application owner"
+            )
         if self._account_id is None:
             object.__setattr__(self, "_account_id", account.id)
         elif self._account_id != account.id:
             raise AccountAlreadyLinked(
-                "User already has a different connected FPL account"
+                "Owner already has a different connected FPL account"
             )

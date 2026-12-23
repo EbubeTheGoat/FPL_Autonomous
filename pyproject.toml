@@ -8,6 +8,10 @@ dependencies = [
     "sqlalchemy>=2.0,<3",
     "psycopg[binary]>=3.2,<4",
     "alembic>=1.14,<2",
+    "pandas>=2.2,<4",
+    "numpy>=1.26,<3",
+    "xgboost>=3.0,<3.3",
+    "pulp>=3.0,<4",
 ]
 
 [tool.uv]

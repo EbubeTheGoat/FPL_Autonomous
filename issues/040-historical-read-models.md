@@ -12,7 +12,7 @@ Provide query/read services for snapshots, predictions, plans, approvals, execut
 
 ## Acceptance criteria
 - [ ] Read models are separate from write models; no mutation.
-- [ ] Tests cover incomplete history, provenance display, and user isolation.
+- [ ] Tests cover incomplete history, provenance display, and single-operator access protection.
 - [ ] Depends on persisted historical records.
 
 ## Context

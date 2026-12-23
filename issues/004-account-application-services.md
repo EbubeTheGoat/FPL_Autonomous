@@ -13,12 +13,13 @@ existing accounts domain model.
 
 ## Acceptance criteria
 - [ ] The authentication flow and account repository method signatures are agreed first.
-- [ ] Tests cover linking, idempotent re-link, ownership conflicts and reconnection.
-- [ ] Security tests added under `tests/security/` for authentication and authorisation.
+- [ ] Tests cover linking, idempotent re-link, the single-owner match invariant and reconnection.
+- [ ] Access-control tests added under `tests/security/` for the single-operator boundary.
 
 ## Context
 - `IMPLEMENTATION.md`: "Authentication flow and account-specific repository method signatures" UNRESOLVED.
 - `USE_CASES.md` UC-001, UC-002; `CONTRACTS.md` open items; `AGENTS.md` section 11 (secrets handling).
+- Single-user conversion approved (ADR 006, 2026-12-12): the deployment has one configured owner and one FPL account. Repository contracts must not be tenant-scoped; the former cross-user ownership conflict becomes a single-owner match invariant. Cross-user security tests are replaced by single-operator access-control tests.
 
 ## Out of scope
 - API routes.
@@ -27,6 +28,7 @@ existing accounts domain model.
 ## Agent log
 
 - 2026-12-10: Triaged ISSUE-004. Read AGENTS/IMPLEMENTATION/USE_CASES/CONTRACTS/DOMAIN and existing `fpl.domain.accounts` + existing app port/UoW patterns. BLOCKED: acceptance criterion requires authentication flow and account repository method signatures to be agreed first; IMPLEMENTATION/CONTRACTS mark these unresolved; UC-001/UC-002 also touch initial sync (UC-003) dependency. No production code or tests written. Questions added for human decision.
+- 2026-12-12: Single-user conversion approved (ADR 006). The owner is a configured singleton; account repositories/UoW must not be tenant-scoped. Q2's `UserRepository` is now an owner repository, and Q3's cross-user conflict becomes a single-owner match invariant. Remains blocked on the authentication flow and repository signatures.
 
 ## Questions
 

@@ -16,7 +16,7 @@ Implement scheduler-triggered pre-deadline validation and eligible automatic exe
 - [ ] No chip activation without explicit approval.
 
 ## Context
-USE_CASES.md UC-016/024, BUSINESS_RULES.md automatic execution rules, AGENTS.md 10. Depends on scheduler issue 005.
+USE_CASES.md UC-016/024, BUSINESS_RULES.md automatic execution rules, AGENTS.md 10. Depends on scheduler issue 005. Single-user conversion approved (ADR 006): automatic execution applies to the single configured account.
 
 ## Out of scope
 - No real FPL writes.

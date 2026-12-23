@@ -1,4 +1,4 @@
-﻿"""Transaction boundary port for application workflows."""
+"""Transaction boundary port for application workflows."""
 
 from __future__ import annotations
 

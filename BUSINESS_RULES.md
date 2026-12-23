@@ -8,7 +8,7 @@ This document defines the business rules governing the autonomous FPL Classic te
 
 It specifies the expected behaviour of:
 
-- User and FPL account management.
+- Owner and FPL account management.
 - Team synchronisation.
 - Player and historical data.
 - Player-point predictions.
@@ -30,11 +30,11 @@ If a rule is ambiguous, incomplete or conflicts with another rule, the coding ag
 
 ---
 
-# 2. User and FPL account rules
+# 2. Application owner and FPL account rules
 
-### BR-001: One FPL account per application user
+### BR-001: One FPL account for the application owner
 
-Each application user must have exactly one connected FPL account.
+The single application owner must have exactly one connected FPL account.
 
 ### BR-002: FPL account identity
 
@@ -44,7 +44,7 @@ Reauthentication must reconnect the existing account rather than create a new ac
 
 ### BR-003: Account replacement
 
-A user must not silently replace their connected FPL account with another FPL account.
+The application owner must not silently replace their connected FPL account with another FPL account.
 
 ### BR-004: Authentication failure
 
@@ -52,9 +52,9 @@ If authentication expires or fails, the system must request reconnection.
 
 It must not attempt team-management operations without valid authentication.
 
-### BR-005: User isolation
+### BR-005: Single-operator access control
 
-One user's FPL account, team state, preferences, plans and execution records must not be accessible or modifiable by another user.
+The deployment must prevent unauthorised access to the single owner's FPL account, team state, preferences, plans and execution records. Cross-user isolation is not required because the deployment serves exactly one owner.
 
 ---
 
@@ -359,7 +359,7 @@ Transfer evaluation must account for:
 
 ### BR-041: Transfer hits
 
-The system must respect the user's preferences concerning points hits.
+The system must respect the application owner's preferences concerning points hits.
 
 These preferences include:
 
@@ -476,7 +476,7 @@ A chip must not be recommended solely because it produces a positive immediate e
 
 ### BR-059: User preferences
 
-The optimiser must consider the user's management preferences, including:
+The optimiser must consider the application owner's management preferences, including:
 
 - Conservative or aggressive transfer strategy.
 - Preference for immediate or future value.
@@ -504,7 +504,7 @@ No user preference may override official FPL rules.
 
 ### BR-063: Preference changes
 
-A material change to user preferences must trigger reassessment of affected pending or unexecuted plans.
+A material change to the application owner's preferences must trigger reassessment of affected pending or unexecuted plans.
 
 ### BR-064: Preference provenance
 
@@ -714,7 +714,7 @@ Only an approved, valid plan may be executed before the automatic-execution dead
 
 ### BR-085: Automatic execution setting
 
-Automatic execution is configurable independently for each user.
+Automatic execution is configurable for the single application owner.
 
 ### BR-086: Ten-minute deadline rule
 

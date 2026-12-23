@@ -110,8 +110,9 @@ def test_chip_state_rejects_used_plus_available_exceeding_total(
 
 def test_chip_state_rejects_active_but_not_available_or_used() -> None:
     # active means currently active this gameweek; represent as active with used count
-    # including the active use. An active chip with used==0 and available==0 is inconsistent.
-    # We accept active when used>=1 (used includes active use) or model as active flag only;
-    # this test locks the chosen invariant.
+    # including the active use. An active chip with used==0 and available==0 is
+    # inconsistent.
+    # We accept active when used>=1 (used includes active use) or model it as an
+    # active flag only; this test locks the chosen invariant.
     with pytest.raises(InvalidChipState):
         ChipStatus(ChipType.WILDCARD, available=0, used=0, active=True)

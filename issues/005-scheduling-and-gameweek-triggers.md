@@ -22,6 +22,7 @@ approved freshness thresholds.
 - `src/fpl/application/freshness.py`; `AGENTS.md` section 7 (no new infrastructure without a decision).
 - `src/fpl/infrastructure/providers/bootstrap_data.py` already maps `events[].id`/`deadline_time` to `Gameweek`.
 - Bootstrap-static payload also exposes per-event `is_current`, `is_next`, `finished`, `is_previous` (not currently mapped).
+- Single-user conversion approved (ADR 006): scheduling targets the single configured account, not an enumeration of users.
 
 ## Out of scope
 - Optimisation and execution use cases.

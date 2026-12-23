@@ -5,7 +5,7 @@ from __future__ import annotations
 import hashlib
 from math import isfinite
 from pathlib import Path
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import pytest
 import xgboost
@@ -42,7 +42,7 @@ def model() -> XGBoostPredictionModel:
 def zero_row(
     model: XGBoostPredictionModel,
     *,
-    player_season_id: object | None = None,
+    player_season_id: UUID | None = None,
 ) -> PlayerSeasonFeatureRow:
     return PlayerSeasonFeatureRow(
         player_season_id=player_season_id or uuid4(),
@@ -54,7 +54,7 @@ def make_request(
     model: XGBoostPredictionModel,
     rows: tuple[PlayerSeasonFeatureRow, ...],
     *,
-    gameweek_id: object | None = None,
+    gameweek_id: UUID | None = None,
 ) -> PredictionRequest:
     return PredictionRequest(
         target_gameweek_id=gameweek_id or uuid4(),

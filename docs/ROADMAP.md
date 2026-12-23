@@ -22,11 +22,21 @@ Status meanings:
 
 No src/ or 	ests/ files were changed for this analysis.
 
+## Single-user conversion (approved 2026-12-12)
+
+The human approved converting the project from multi-user to single-user architecture
+(ADR 006). The deployment serves one application owner with one FPL account. FPL
+authentication, reconnection and account-identity preservation are retained;
+cross-user isolation is replaced by single-operator access control. The account domain
+and its tests are framed as single-owner invariants. Owner-context configuration and
+account persistence remain with issue 004; the API access mechanism remains with
+issue 041.
+
 ## Current implementation snapshot (evidence)
 
 | Area | Status | Evidence |
 |---|---|---|
-| Accounts domain model (link/reconnect invariants) | partial | src/fpl/domain/accounts/__init__.py (User, FPLAccount, status/idempotency/identity-mismatch rules); tests 	ests/unit/domain/accounts/test_account_linking.py, 	ests/unit/domain/accounts/test_account_reconnection.py. No application service, repository, or auth adapter. |
+| Accounts domain model (single-owner link/reconnect invariants) | partial | src/fpl/domain/accounts/__init__.py (single application owner, FPLAccount, status/idempotency/identity-mismatch rules); tests 	ests/unit/domain/accounts/test_account_linking.py, 	ests/unit/domain/accounts/test_account_reconnection.py. No application service, repository, or auth adapter. |
 | Prediction domain aggregate | partial | src/fpl/domain/predictions/__init__.py (ModelVersion, PlayerPrediction, PredictionRun); tests 	ests/unit/domain/predictions/test_prediction_run.py, 	est_prediction_provenance.py, 	est_player_prediction_identity.py. No model adapter, no persistence, no generation workflow beyond assembly. |
 | Football-data identity/value foundations | partial | src/fpl/domain/identity.py, src/fpl/domain/data_quality.py, src/fpl/domain/provenance.py; tests 	ests/unit/domain/test_external_identifiers.py, 	est_data_quality.py, 	est_data_snapshot.py. |
 | Football-data entities (club/season/player/player-season/gameweek/fixture/stats) | partial | src/fpl/domain/football_data/__init__.py (Club, Season, Player, PlayerSeason/changes, Gameweek/deadline changes, Fixture, PlayerGameweekStats, price conversion); tests under 	ests/unit/domain/football_data/ incl. 	est_club.py, 	est_gameweek.py, 	est_player_and_season.py, 	est_player_season.py, 	est_player_price.py, 	est_player_gameweek_stats.py, 	est_player_gameweek_stats_official_set.py, 	est_fixture.py. No fixture result/difficulty; no repositories/ingestion orchestration. |
@@ -44,7 +54,7 @@ No src/ or 	ests/ files were changed for this analysis.
 
 | Use case | Status | Evidence checked | Gap / note |
 |---|---|---|---|
-| UC-001 Connect FPL account | partial | Domain only: src/fpl/domain/accounts/__init__.py enforces one-account-per-user, ownership, identity preservation; tests 	ests/unit/domain/accounts/test_account_linking.py, 	est_account_reconnection.py. | Missing application service, repository port/impl, FPL auth flow, secure credential storage, initial sync trigger. Existing issue: issues/004-account-application-services.md (open). Auth flow/signatures undecided there. |
+| UC-001 Connect FPL account | partial | Domain only: src/fpl/domain/accounts/__init__.py enforces one-account-per-owner, ownership, identity preservation; tests 	ests/unit/domain/accounts/test_account_linking.py, 	est_account_reconnection.py. | Missing application service, repository port/impl, FPL auth flow, secure credential storage, initial sync trigger. Existing issue: issues/004-account-application-services.md (open). Auth flow/signatures undecided there. |
 | UC-002 Reconnect an expired FPL account | partial | Domain reconnect/identity-mismatch rules in src/fpl/domain/accounts/__init__.py; tests in 	est_account_reconnection.py. | Missing application service, auth adapter, sync after reconnect. Covered by issues/004-account-application-services.md. |
 | UC-003 Initial team synchronisation | missing | No FPLTeam/squad/lineup/budget/free-transfer/chip-state domain model; no team-sync application service; no FPL team-read adapter; no team persistence. Searched src/fpl for team/squad/lineup/sync: none found. | Needs team-state domain + FPL read adapter + sync/reconciliation service + persistence. Depends on account/auth decisions. |
 | UC-004 Detect and reconcile an external team change | missing | No sync comparison logic, no plan invalidation hooks, no team-state storage. | Needs UC-003 foundation plus change detection and plan impact rules integration. |
@@ -74,7 +84,7 @@ No src/ or 	ests/ files were changed for this analysis.
 | Capability (ARCHITECTURE / AGENTS) | Status | Evidence checked | Gap / note |
 |---|---|---|---|
 | Modular monolith + dependency direction | partial | Package layout exists (domain/, pplication/, infrastructure/); domain modules have no FastAPI/SQLAlchemy imports ( inspected domain files). | No entrypoints layer; only season-rules vertical slice follows ports/adapters end-to-end. |
-| Identity and accounts (ARCH 5.1) | partial | Domain model only (src/fpl/domain/accounts/__init__.py). | No auth state persistence, no preferences, no account repo/UoW, no secure credential handling. |
+| Identity and accounts (ARCH 5.1) | partial | Domain model only (src/fpl/domain/accounts/__init__.py), framed as single-owner invariants. | No auth state persistence, no preferences, no account repo/UoW, no secure credential handling. |
 | Players and football data (ARCH 5.2) | partial | Domain entities + season-rules snapshot; element-summary adapter; bootstrap-static rule extraction. | No full player/fixture/gameweek ingestion pipeline, no fixture results/difficulty (issue 003), no persistence/read models for football data, no availability/news model beyond unmodeled. |
 | Team management / actual FPL team state (ARCH 5.3) | missing | No FPLTeam, Squad, Lineup, Budget, FreeTransferBalance, captain/chip state, team sync, or snapshot. | Core blocker for UC-003/004/007-024. |
 | Predictions (ARCH 5.4) | partial | PredictionRun + provenance + assembly service + freshness guard. | Missing model adapter (issue 001), prediction persistence (issue 002), feature preparation, eligible-player selection, run reuse. |
@@ -134,7 +144,7 @@ New proposed issues created by this analysis:
 | 038 Auto execution/pre-deadline (UC-016/024) | Auto exec | 005,034,035 | Scheduler/trigger (005), auto-exec preferences. |
 | 039 Human intervention (UC-020) | Escalation | 033,036 | Notification channel. |
 | 040 Historical read models (UC-022) | Reporting/read side | 002,015,027,033 | Which metrics are required for "performance". |
-| 041 API auth/user context | API foundation | 004 | Framework dependency approval; auth mechanism. |
+| 041 API single-operator access context | API foundation | 004 | Framework dependency approval; access mechanism (trusted deployment vs operator login). |
 | 042 API endpoints | Team/plan/execution APIs | 014,028,029,035,040,041 | API contract scope. |
 | 043 Frontend review UI | UI | 042 | Stack/UX decision. |
 | 044 Observability/audit | Logs/metrics/tracing | 035 | Tooling/stack decision. |

@@ -4,7 +4,7 @@
 
 This document defines the testing strategy and mandatory development workflow for the autonomous FPL team-management system.
 
-The system makes decisions about users' FPL teams and may execute those decisions against the official FPL platform. Incorrect behaviour can result in lost points, unwanted transfers, incorrect chip activation, or corruption of historical records.
+The system makes decisions about the owner's FPL team and may execute those decisions against the official FPL platform. Incorrect behaviour can result in lost points, unwanted transfers, incorrect chip activation, or corruption of historical records.
 
 Testing must therefore verify:
 
@@ -13,7 +13,7 @@ Testing must therefore verify:
 - Separation between proposed and actual team state.
 - Approval and plan-version validity.
 - Safe execution and recovery from partial or uncertain outcomes.
-- Multi-user data isolation.
+- Single-operator data protection.
 - Correct integration with external systems.
 
 Testing is a development requirement, not a final quality-assurance activity.
@@ -179,18 +179,18 @@ End-to-end tests should be fewer than unit and application tests. They should fo
 
 ## 4. Domain-specific testing requirements
 
-### 4.1 User, account, and team ownership
+### 4.1 Owner, account, and team ownership
 
 Test that:
 
-- One application user owns exactly one FPL account.
+- The single application owner has exactly one FPL account.
 - An FPL account identifies one FPL team.
 - Reconnecting preserves the existing account identity.
-- A user cannot replace their linked FPL account with another account.
-- One user's data cannot be accessed or modified by another user.
+- The owner cannot replace the linked FPL account with another account.
+- The owner's data is protected from unauthorised access.
 - Team synchronisation updates the correct FPL team.
 
-Test unauthorised and cross-user access explicitly.
+Test unauthorised access explicitly. Cross-user access is not applicable because the deployment serves exactly one owner.
 
 ### 4.2 Squad and lineup rules
 
@@ -360,24 +360,24 @@ Test that:
 - Prediction runs retain model version and cutoff information.
 - Reconciliation does not erase the record of earlier events.
 
-## 5. Multi-user and concurrency testing
+## 5. Single-account integrity and concurrency testing
 
-The system serves multiple users. Tests must verify isolation and safe concurrent operations.
+The system serves one application owner and one FPL account. Tests must verify protection of the owner's data and safe concurrent operations.
 
 Test:
 
-- User A cannot retrieve User B's FPL team.
-- User A cannot approve or execute User B's plan.
-- Repository queries enforce the correct ownership boundaries.
+- An unauthorised caller cannot retrieve the owner's FPL team.
+- An unauthorised caller cannot approve or execute the owner's plan.
+- Repository queries enforce the single owner/account boundary.
 - Concurrent plan generation does not create conflicting active plans.
 - Concurrent execution requests do not execute the same action twice.
 - Concurrent synchronisation does not corrupt team state.
 - Changes to a plan during approval or execution are handled safely.
 - Database transactions preserve aggregate consistency.
 
-Use separate test users and teams when testing isolation.
+Use the single owner/account fixture for integrity tests and explicit unauthorised-caller fixtures for access-control tests.
 
-Do not assume that hiding another user's data in the API response is sufficient. Test the underlying authorisation and ownership boundaries.
+Do not assume that hiding data in an API response is sufficient. Test the underlying access boundary.
 
 ## 6. External integrations and test doubles
 
@@ -536,14 +536,14 @@ Test scheduled workflows independently from real scheduling infrastructure.
 
 Verify:
 
-- The correct user and team are processed.
+- The correct owner and team are processed.
 - Duplicate job delivery is safe.
 - Failed jobs can be retried only when safe.
 - Job state is recorded.
 - Deadline-related execution respects the configured rules.
 - Auto-execution does not bypass explicit chip approval.
 - A stale plan cannot be executed just because a scheduled job was triggered.
-- Failures in one user's workflow do not corrupt another user's workflow.
+- Failures in the owner's workflow do not corrupt unrelated persisted data.
 
 Use a controllable clock for deadline and scheduling tests.
 
@@ -600,7 +600,7 @@ Prioritise coverage of:
 - Approval and plan lifecycle transitions.
 - Optimisation decisions.
 - Execution recovery.
-- User isolation.
+- Single-operator access control.
 - Data synchronisation.
 - Historical integrity.
 

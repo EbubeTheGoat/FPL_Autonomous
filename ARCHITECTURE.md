@@ -165,23 +165,23 @@ The application should be organised around business capabilities rather than tec
 
 The following modules are proposed logical boundaries. They do not necessarily need to be implemented as separate Python packages immediately.
 
-## 5.1 Identity and accounts
+## 5.1 Identity and account
 
-**Responsibility:** Application users and their FPL account associations.
+**Responsibility:** The single application owner and their FPL account association.
 
 Owns or coordinates:
 
-- User identity.
+- Application owner identity.
 - FPL account identity.
 - Authentication state.
 - Account reconnection.
-- User preferences.
+- Management preferences.
 
 Must enforce:
 
-- One FPL account per application user.
+- One FPL account for the single application owner.
 - Account identity preservation during reconnection.
-- User isolation.
+- Single-operator access control.
 
 It must not implement team optimisation or execution logic.
 
@@ -473,7 +473,7 @@ In particular:
 - FPLTeam protects actual team-state invariants.
 - TeamManagementPlan protects proposed plan and approval invariants.
 - PredictionRun protects the consistency and immutability of a prediction run.
-- User protects user-owned preferences and relevant user-level invariants.
+- User protects owner preferences and relevant owner-level invariants.
 - FPLAccount maintains its independent account identity and association constraints.
 
 An application workflow may coordinate multiple aggregates, but it must not bypass their invariants.
@@ -855,7 +855,7 @@ API request and response schemas should be separate from domain entities.
 
 The API must not expose internal SQLAlchemy models directly.
 
-The API must enforce authentication and user-level authorisation before invoking operations that access or modify user-owned data.
+The API must enforce the approved single-operator authentication and authorisation boundary before invoking operations that access or modify owner data.
 
 ---
 
@@ -929,17 +929,17 @@ Never log credentials, tokens or other sensitive authentication information.
 The architecture must enforce:
 
 - Authentication for protected operations.
-- Authorisation for user-owned resources.
-- Isolation between users.
+- Authorisation for the single owner's resources.
+- Protection of the owner's data from unauthorised access.
 - Secure storage of authentication credentials.
 - Safe handling of external API tokens.
 - Input validation at application boundaries.
 - Protection against unauthorised execution.
 - Auditability of approval and execution actions.
 
-An application user must not be able to approve or execute another user's plan.
+An unauthorised caller must not be able to approve or execute the owner's plan.
 
-Background jobs must preserve the identity and ownership context of the team they operate on.
+Background jobs must preserve the single owner and account context of the team they operate on.
 
 ---
 
@@ -1036,7 +1036,7 @@ Tests must establish that:
 - A stale plan cannot execute.
 - An uncertain transfer is not blindly retried.
 - Completed actions are not duplicated.
-- Another user's team cannot be modified.
+- An unauthorised caller cannot modify the owner's team.
 
 ---
 

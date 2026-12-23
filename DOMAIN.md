@@ -23,11 +23,11 @@ This document is the domain reference for developers and AI coding agents workin
 
 ## 2. Domain scope
 
-The system manages users' FPL Classic teams using an existing XGBoost player-points prediction model.
+The system manages the owner's FPL Classic team using an existing XGBoost player-points prediction model.
 
 Its responsibilities include:
 
-1. Maintaining synchronised representations of users' actual FPL teams.
+1. Maintaining a synchronised representation of the owner's actual FPL team.
 2. Maintaining historical team and player information.
 3. Predicting player points for the next gameweek.
 4. Optimising squad composition and team selection.
@@ -36,7 +36,7 @@ Its responsibilities include:
 7. Executing approved changes through the FPL platform.
 8. Reconciling execution results against the official FPL team state.
 
-The system is multi-user. Each application user has exactly one connected FPL account.
+The system is single-user. The deployment serves one application owner who has exactly one connected FPL account.
 
 The system manages FPL Classic only. It does not manage FPL Draft.
 
@@ -48,7 +48,7 @@ The system manages FPL Classic only. It does not manage FPL Draft.
 
 ### User
 
-Represents a person using the application.
+Represents the single application owner who uses the application.
 
 Responsibilities and characteristics:
 
@@ -60,24 +60,24 @@ Responsibilities and characteristics:
 
 ### FPLAccount
 
-Represents the user's connected Fantasy Premier League account.
+Represents the application owner's connected Fantasy Premier League account.
 
 Responsibilities and characteristics:
 
 - Has its own identity.
-- Belongs to exactly one User.
+- Belongs to the single application owner.
 - Identifies one FPLTeam.
 - Contains or references the information required to authenticate with the FPL platform.
 - Can become disconnected or require reauthentication.
 - Reconnection must preserve the original FPL account identity.
 
-A user cannot replace their connected FPL account with a different FPL account.
+The application owner cannot replace their connected FPL account with a different FPL account.
 
 ### Relationship
 
-`User → FPLAccount → FPLTeam`
+`User (owner) → FPLAccount → FPLTeam`
 
-User, FPLAccount and FPLTeam have separate identities.
+User (the single owner), FPLAccount and FPLTeam have separate identities.
 
 ---
 
@@ -279,10 +279,10 @@ Characteristics:
 - Has a defined data cutoff.
 - Targets a specific next gameweek.
 - Contains predictions for eligible players.
-- Can be shared across multiple users and FPL teams.
+- Can be reused across planning runs.
 - Becomes immutable once completed.
 
-The system should not generate duplicate prediction runs for different users when they can use the same valid prediction run.
+The system should not generate duplicate prediction runs when an existing run is still valid.
 
 ### PlayerPrediction
 
@@ -568,9 +568,9 @@ Likewise, an aggregate does not mean every object within it requires a separate 
 
 The following invariants must always hold.
 
-## 5.1 User and account
+## 5.1 Owner and account
 
-- Each User has exactly one FPLAccount.
+- The User (single application owner) has exactly one FPLAccount.
 - Each FPLAccount identifies one FPLTeam.
 - Reauthentication must preserve the connected FPL account identity.
 - A different FPL account cannot silently replace the existing account.

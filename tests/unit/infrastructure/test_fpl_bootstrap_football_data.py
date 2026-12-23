@@ -80,10 +80,10 @@ def event(
 
 def payload(
     *,
-    teams: list[object] | None = None,
-    element_types: list[object] | None = None,
-    elements: list[object] | None = None,
-    events: list[object] | None = None,
+    teams: list[dict[str, object]] | None = None,
+    element_types: list[dict[str, object]] | None = None,
+    elements: list[dict[str, object]] | None = None,
+    events: list[dict[str, object]] | None = None,
 ) -> dict[str, object]:
     data: dict[str, object] = {
         "teams": [team(1, "Alpha FC"), team(2, "Beta FC")],
