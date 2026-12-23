@@ -15,7 +15,7 @@ jobs:
     outputs:
       protected: ${{ steps.filter.outputs.protected }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
       - uses: dorny/paths-filter@v3
@@ -72,7 +72,7 @@ jobs:
       QC_PROTECTED_CHANGE_APPROVAL: ${{ (github.event_name == 'push' || needs.protected_change_approval.result == 'success') && 'approved' || '' }}
       GITLEAKS_VERSION: v8.24.3
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
