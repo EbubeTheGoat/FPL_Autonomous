@@ -4,6 +4,6 @@ bandit>=1.8,<2
 pip-audit>=2.7,<3
 pyright>=1.1.414,<2
 pytest>=9.2,<10
-PyYAML>=6.0,<7
+PyYAML>=6.0.5,<7
 ruff>=0.17.6,<1
 semgrep>=1.100,<2
