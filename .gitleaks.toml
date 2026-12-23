@@ -1,2 +1,16 @@
 [extend]
 useDefault = true
+
+[allowlist]
+description = """
+False positives only:
+- tests/unit/prototype/test_execution_approval.py issues and consumes
+  in-memory fake approval tokens (generic-api-key matches the
+  `consume(token, plan_digest=...)` calls); no real secrets exist there.
+- docs/DECISIONS/010-prototype-as-product.md (generic-api-key matches
+  the prose 'FastAPI entrypoint, planning/execution').
+"""
+paths = [
+    '''(season)?tests/unit/prototype/test_execution_approval\.py''',
+    '''docs/DECISIONS/010-prototype-as-product\.md''',
+]
