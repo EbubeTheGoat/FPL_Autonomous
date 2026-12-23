@@ -85,7 +85,10 @@ jobs:
           enable-cache: true
 
       - name: Install pinned Gitleaks
-        run: go install github.com/gitleaks/gitleaks/v8@v8.24.3
+        # Module path must match the go.mod declared in v8.24.3
+        # (github.com/zricethezav/gitleaks/v8); installing via the
+        # github.com/gitleaks path fails with a module-path mismatch.
+        run: go install github.com/zricethezav/gitleaks/v8@v8.24.3
 
       - name: Add Go binaries to PATH
         run: echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
