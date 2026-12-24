@@ -30,6 +30,46 @@ def _player_name(plan: Mapping[str, Any], player_id: int) -> str:
     return f"Player {player_id}"
 
 
+def format_starting_xi(plan_json: Mapping[str, Any]) -> str:
+    """Format the predicted best starting XI from a plan JSON document.
+
+    Each line is ``POS Name (Club) — X.X pts`` with ``(C)``/``(VC)`` markers
+    for captain/vice-captain from the plan. Missing predicted points are
+    omitted rather than invented; a plan without a starting XI reports that
+    explicitly instead of failing.
+    """
+    plan = plan_json.get("plan") or {}
+    if not isinstance(plan, Mapping):
+        plan = {}
+    xi = plan.get("starting_xi") or []
+    lines = ["Starting XI (predicted):"]
+    if not xi:
+        lines.append("Not in plan.")
+        return "\n".join(lines)
+
+    captain_id = plan.get("captain")
+    vice_id = plan.get("vice_captain")
+    for player in xi:
+        if not isinstance(player, Mapping):
+            continue
+        position = str(player.get("position") or "?")
+        name = str(player.get("name") or f"Player {player.get('player_id', '?')}")
+        club = player.get("club")
+        line = f"- {position} {name}"
+        if club:
+            line += f" ({club})"
+        points = player.get("predicted_points")
+        if isinstance(points, (int, float)) and not isinstance(points, bool):
+            line += f" — {float(points):.1f} pts"
+        player_id = player.get("player_id")
+        if captain_id is not None and player_id == captain_id:
+            line += " (C)"
+        elif vice_id is not None and player_id == vice_id:
+            line += " (VC)"
+        lines.append(line)
+    return "\n".join(lines)
+
+
 def format_telegram_message(plan_json: Mapping[str, Any]) -> str:
     """Return a short Telegram message describing the plan advice.
 
@@ -63,6 +103,9 @@ def format_telegram_message(plan_json: Mapping[str, Any]) -> str:
             out_name = tr.get("out_name") or "Unknown out"
             in_name = tr.get("in_name") or "Unknown in"
             lines.append(f"- {out_name} -> {in_name}")
+
+    lines.append("")
+    lines.extend(format_starting_xi(plan_json).splitlines())
 
     lines.append("")
     if captain_id is None:

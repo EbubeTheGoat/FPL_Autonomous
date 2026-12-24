@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 
 import fpl.prototype.notify as notify_module
-from fpl.prototype.notify import format_telegram_message
+from fpl.prototype.notify import format_starting_xi, format_telegram_message
 
 
 def test_format_message_includes_core_fields() -> None:
@@ -110,6 +110,79 @@ def test_format_message_handles_missing_deadline() -> None:
     message = format_telegram_message(plan)
 
     assert "deadline" in message.lower()
+
+
+def _plan_with_starting_xi() -> dict:
+    return {
+        "target_gameweek": {"number": 17, "name": "Gameweek 17"},
+        "plan": {
+            "transfers": [],
+            "captain": 366,
+            "vice_captain": 453,
+            "starting_xi": [
+                {
+                    "player_id": 350,
+                    "name": "A.Becker",
+                    "position": "GK",
+                    "club": "Liverpool",
+                    "predicted_points": 2.71,
+                },
+                {
+                    "player_id": 366,
+                    "name": "Wirtz",
+                    "position": "MID",
+                    "club": "Liverpool",
+                    "predicted_points": 5.94,
+                },
+                {
+                    "player_id": 453,
+                    "name": "Barnes",
+                    "position": "MID",
+                    "club": "Newcastle",
+                    "predicted_points": 4.2,
+                },
+            ],
+            "squad": [
+                {"player_id": 366, "name": "Wirtz"},
+                {"player_id": 453, "name": "Barnes"},
+            ],
+        },
+        "chips": [],
+    }
+
+
+def test_format_starting_xi_lists_players_points_and_markers() -> None:
+    section = format_starting_xi(_plan_with_starting_xi())
+
+    assert "Starting XI" in section
+    assert "GK A.Becker (Liverpool) — 2.7 pts" in section
+    assert "MID Wirtz (Liverpool) — 5.9 pts (C)" in section
+    assert "MID Barnes (Newcastle) — 4.2 pts (VC)" in section
+
+
+def test_format_starting_xi_missing_section_falls_back() -> None:
+    section = format_starting_xi({"plan": {"transfers": []}})
+
+    assert "Starting XI" in section
+    assert "Not in plan" in section
+
+
+def test_format_starting_xi_tolerates_missing_points() -> None:
+    plan = _plan_with_starting_xi()
+    del plan["plan"]["starting_xi"][0]["predicted_points"]
+
+    section = format_starting_xi(plan)
+
+    assert "GK A.Becker (Liverpool)" in section
+    assert "pts" not in section.splitlines()[1]
+
+
+def test_telegram_message_includes_starting_xi() -> None:
+    message = format_telegram_message(_plan_with_starting_xi())
+
+    assert "Starting XI" in message
+    assert "Wirtz" in message
+    assert "5.9 pts" in message
 
 
 def _write_plan(tmp_path: Path) -> Path:
