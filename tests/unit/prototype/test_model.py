@@ -71,6 +71,16 @@ def test_train_and_save_rejects_missing_target(tmp_path: Path) -> None:
         train_and_save(frame, SCHEMA, tmp_path / "model.json")
 
 
+def test_train_and_save_rejects_invalid_n_estimators(tmp_path: Path) -> None:
+    with pytest.raises(ModelTrainingError, match="n_estimators"):
+        train_and_save(
+            _training_frame(),
+            SCHEMA,
+            tmp_path / "model.json",
+            params={"n_estimators": 0},
+        )
+
+
 def test_train_and_save_rejects_missing_feature_columns(tmp_path: Path) -> None:
     frame = _training_frame().drop(columns=["total_points_l1"])
     with pytest.raises(ModelTrainingError, match="total_points_l1"):

@@ -62,6 +62,36 @@ def _require_xgboost() -> Any:
     return xgboost
 
 
+def _train_booster(
+    xgboost: Any,
+    merged_params: dict[str, Any],
+    matrix: pd.DataFrame,
+    target: pd.Series,
+) -> Any:
+    """Train via XGBoost's native API.
+
+    Deliberately avoids ``XGBRegressor``: the sklearn wrapper requires
+    scikit-learn to be installed, which is not a declared dependency and
+    broke training in clean environments (CI). The sklearn-style parameter
+    names accepted by :func:`train_and_save` are translated here; the
+    recorded metadata keeps the original parameter names.
+    """
+    params = dict(merged_params)
+    n_estimators = params.pop("n_estimators", 100)
+    if (
+        isinstance(n_estimators, bool)
+        or not isinstance(n_estimators, int)
+        or n_estimators <= 0
+    ):
+        raise ModelTrainingError("n_estimators must be a positive integer")
+    if "random_state" in params:
+        params["seed"] = params.pop("random_state")
+    if "n_jobs" in params:
+        params["nthread"] = params.pop("n_jobs")
+    dtrain = xgboost.DMatrix(matrix, label=target.astype("float64"))
+    return xgboost.train(params, dtrain, num_boost_round=n_estimators)
+
+
 def train_and_save(
     frame: pd.DataFrame,
     schema: FeatureSchema,
@@ -95,9 +125,7 @@ def train_and_save(
     merged_params = dict(DEFAULT_PARAMS)
     if params is not None:
         merged_params.update(params)
-    model = xgboost.XGBRegressor(**merged_params)
-    model.fit(matrix, target.astype("float64"))
-    booster = model.get_booster()
+    booster = _train_booster(xgboost, merged_params, matrix, target)
 
     path = Path(artifact_path)
     path.parent.mkdir(parents=True, exist_ok=True)
