@@ -3,7 +3,7 @@ from __future__ import annotations
 import json
 from decimal import Decimal
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 import pandas as pd
 import pytest
@@ -66,7 +66,7 @@ def test_element_history_frame_normalises_round_and_appends_target() -> None:
     )
 
     assert list(frame["GW"]) == list(range(1, 16))
-    assert frame["name"].nunique() == 1
+    assert cast("pd.Series", frame["name"]).nunique() == 1
     assert frame["position"].unique().tolist() == ["MID"]
     assert frame["team"].unique().tolist() == ["Brighton"]
     target = frame[frame["GW"] == 15].iloc[0]
