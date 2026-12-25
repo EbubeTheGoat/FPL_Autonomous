@@ -71,9 +71,12 @@ default (`--lead-hours` to change it, `--deadline` to override the deadline,
 `--force-send` to bypass the window for a freshly generated plan).
 
 A GitHub Actions workflow (`.github/workflows/fpl-notify.yml`) makes this
-hands-off: every 15 minutes it fetches the live deadline, and inside the
-24h window it **regenerates a fresh plan itself** (public data only) and
-sends it to Telegram, uploading the plan as a workflow artifact. To enable
+hands-off: scheduled runs fetch the live deadline, and the **first run
+at/after deadline−24h** (until 1h before the deadline — a one-sided window,
+because GitHub cron frequently drops/delays runs) **regenerates a fresh plan
+itself** (public data only) and sends it to Telegram, uploading the plan as
+a workflow artifact; a per-gameweek cache marker stops duplicate sends.
+To enable
 it: commit the trained artifact (`data/prototype/model/model.json`), set the
 `TELEGRAM_BOT_TOKEN` / `TELEGRAM_CHAT_ID` repo secrets, and optionally set
 the `FPL_TEAM_ID` repo variable (your team ID from `.env.example` — keep it

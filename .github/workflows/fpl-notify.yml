@@ -49,9 +49,9 @@ jobs:
 
           import httpx
           from fpl.prototype.notify_schedule import (
+              is_due_for_send,
               next_deadline,
               next_gameweek,
-              should_send_now,
           )
 
           payload = httpx.get(
@@ -60,20 +60,31 @@ jobs:
               timeout=30,
           ).json()
           deadline = next_deadline(payload)
-          # Manual runs always regenerate; scheduled runs only inside the window.
-          due = os.environ.get("EVENT_NAME") == "workflow_dispatch" or should_send_now(
-              deadline=deadline, window_minutes=15
-          )
           gw = next_gameweek(payload)
+          manual = os.environ.get("EVENT_NAME") == "workflow_dispatch"
+          # One-sided window: GitHub cron drops/delays most scheduled runs,
+          # so the first run at/after deadline-24h (until 1h before the
+          # deadline) is due; the cache marker below stops duplicates.
+          scheduled_due = is_due_for_send(deadline=deadline)
+          due = manual or scheduled_due
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as fh:
               fh.write(f"due={'true' if due else 'false'}\n")
+              fh.write(f"manual={'true' if manual else 'false'}\n")
               fh.write(f"deadline={deadline.isoformat() if deadline else ''}\n")
               fh.write(f"next_gw={gw if gw is not None else ''}\n")
-          print(f"next gameweek: {gw}; deadline: {deadline}; due: {due}")
+          print(f"next gameweek: {gw}; deadline: {deadline}; due: {due} (manual={manual})")
           PY
 
-      - name: Regenerate plan from live data
+      - name: Check whether this gameweek already sent (cache marker)
+        id: sentcache
         if: steps.gate.outputs.due == 'true'
+        uses: actions/cache/restore@v4
+        with:
+          path: sent-marker.txt
+          key: fpl-notify-sent-${{ steps.gate.outputs.next_gw }}
+
+      - name: Regenerate plan from live data
+        if: steps.gate.outputs.due == 'true' && (steps.gate.outputs.manual == 'true' || steps.sentcache.outputs.cache-hit != 'true')
         run: |
           if [ -z "${FPL_TEAM_ID:-}" ]; then
             echo "::error::FPL_TEAM_ID is not set. Set the repo variable FPL_TEAM_ID to your team ID (see .env.example)."
@@ -107,7 +118,7 @@ jobs:
             --output "${RUNNER_TEMP}/plan.json"
 
       - name: Upload generated plan
-        if: steps.gate.outputs.due == 'true'
+        if: steps.gate.outputs.due == 'true' && (steps.gate.outputs.manual == 'true' || steps.sentcache.outputs.cache-hit != 'true')
         uses: actions/upload-artifact@v4
         with:
           name: fpl-plan-${{ github.run_id }}
@@ -115,7 +126,7 @@ jobs:
           retention-days: 30
 
       - name: Send Telegram advice (advice only)
-        if: steps.gate.outputs.due == 'true'
+        if: steps.gate.outputs.due == 'true' && (steps.gate.outputs.manual == 'true' || steps.sentcache.outputs.cache-hit != 'true')
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
@@ -128,11 +139,27 @@ jobs:
             --force-send \
             --deadline "${{ steps.gate.outputs.deadline }}"
 
+      - name: Write sent marker
+        if: steps.gate.outputs.due == 'true' && (steps.gate.outputs.manual == 'true' || steps.sentcache.outputs.cache-hit != 'true')
+        run: echo "sent gw${{ steps.gate.outputs.next_gw }} $(date -u +%FT%TZ)" > sent-marker.txt
+
+      - name: Record sent marker for this gameweek
+        if: steps.gate.outputs.due == 'true' && (steps.gate.outputs.manual == 'true' || steps.sentcache.outputs.cache-hit != 'true')
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: sent-marker.txt
+          key: fpl-notify-sent-${{ steps.gate.outputs.next_gw }}
+
 # Notes:
-# - Every 15 min the gate fetches the LIVE bootstrap-static payload and checks
-#   the next gameweek deadline. Only inside (deadline - 24h ± 15 min) does it
-#   regenerate a fresh plan (public data, no authenticated state capture) and
-#   send it to Telegram. Duplicates are possible within the window (no state).
+# - The gate fetches the LIVE bootstrap-static payload on every run. A
+#   scheduled run is due from deadline-24h until 1h before the deadline
+#   (one-sided window: GitHub cron drops/delays most scheduled runs, so a
+#   ±15min window misses whole gameweeks). The first due run regenerates a
+#   fresh plan (public data, no authenticated state capture) and sends it
+#   to Telegram; a per-gameweek cache marker (fpl-notify-sent-<GW>) stops
+#   later runs for the same gameweek from sending again. Manual dispatch
+#   always sends (bypasses the marker).
 # - Requires the trained artifact committed at data/prototype/model/model.json
 #   (data/ is untracked locally; commit the artifact to enable this workflow).
 # - Free transfers: commit an authenticated capture at

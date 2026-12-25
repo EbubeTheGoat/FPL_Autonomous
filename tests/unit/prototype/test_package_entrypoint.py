@@ -68,6 +68,18 @@ def test_workflow_has_no_hardcoded_team_id() -> None:
     assert not re.search(r"vars\.FPL_TEAM_ID\s*\|\|", workflow)
 
 
+def test_notify_workflow_sends_once_per_gameweek() -> None:
+    # GitHub cron is unreliable, so the gate uses a one-sided window plus a
+    # per-gameweek cache marker (first run at/after deadline-24h sends).
+    workflow = (PROJECT_ROOT / ".github" / "workflows" / "fpl-notify.yml").read_text(
+        encoding="utf-8"
+    )
+    assert "is_due_for_send" in workflow
+    assert "actions/cache/restore" in workflow
+    assert "actions/cache/save" in workflow
+    assert "fpl-notify-sent-" in workflow
+
+
 def test_readme_documents_how_to_run() -> None:
     readme = PROJECT_ROOT / "README.md"
     assert readme.is_file()

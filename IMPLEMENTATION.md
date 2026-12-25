@@ -9,6 +9,20 @@ repeat rehearsal confirmed one unapproved transfer. No further FPL write is
 authorised without a fresh authenticated capture, a fresh plan and an explicit
 single-use approval token.
 
+## Notify gate: one-sided window + once-per-gameweek marker (2026-12-25)
+
+Investigation of 2026-12-25 showed the scheduled FPL Notify runs fired only
+twice that day (01:29, 07:58 UTC) and never inside the old symmetric
+`deadline-24h ± 15min` window, so no natural send occurred for GW17 (the
+message that day came from a manual dispatch). GitHub cron is best-effort
+and dropped/delayed most `*/15` slots. Fix: `is_due_for_send` uses a
+one-sided window (`deadline-24h <= now < deadline-1h`), and the workflow
+records a per-gameweek cache marker (`fpl-notify-sent-<GW>`) after sending
+so later runs don't duplicate; manual dispatch still always sends. Tests
+first: due-window matrix (before/at/after lead, inside cutoff, after
+deadline, missing, invalid lead/cutoff) and workflow-structure assertions
+failed before implementation, then passed.
+
 ## Free-transfer slot is gameweek-bound with fallback to 1 (correction, 2026-12-25)
 
 Supersedes the strict-refusal behaviour below. A manually supplied

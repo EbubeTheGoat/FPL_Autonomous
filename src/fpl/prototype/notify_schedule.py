@@ -75,6 +75,33 @@ def next_deadline(payload: Mapping[str, Any]) -> datetime | None:
     return _parse_deadline(chosen.get("deadline_time"))
 
 
+def is_due_for_send(
+    *,
+    deadline: datetime | str | None,
+    now_utc: datetime | None = None,
+    lead: timedelta = timedelta(hours=24),
+    cutoff: timedelta = timedelta(hours=1),
+) -> bool:
+    """Return True from ``deadline-lead`` until ``deadline-cutoff``.
+
+    Unlike :func:`should_send_now`'s symmetric window, this is a one-sided
+    window: GitHub's scheduled runs are unreliable (frequently hours late
+    or dropped), so a run that fires *after* the ideal send moment must
+    still send instead of missing the gameweek entirely. Callers dedupe
+    per gameweek (e.g. a cache marker) so later runs don't resend.
+    """
+    if cutoff < timedelta(0) or lead <= cutoff:
+        raise ValueError("cutoff must be before lead and not negative")
+    dl = _parse_deadline(deadline)
+    if dl is None:
+        return False
+    now = now_utc or datetime.now(UTC)
+    if now.tzinfo is None:
+        now = now.replace(tzinfo=UTC)
+    now = now.astimezone(UTC)
+    return dl - lead <= now < dl - cutoff
+
+
 def should_send_now(
     *,
     deadline: datetime | str | None,
