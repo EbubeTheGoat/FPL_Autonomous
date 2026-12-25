@@ -21,6 +21,7 @@ from fpl.prototype.pipeline import training_frame
 from fpl.prototype.planner import (
     LivePlanInput,
     PlannerError,
+    _limitations,
     build_live_plan,
     decimal_price,
     required_summary_ids,
@@ -29,6 +30,14 @@ from fpl.prototype.state import AuthenticatedState, StatePick
 
 FIXTURES = Path(__file__).resolve().parents[2] / "fixtures" / "fpl"
 TARGET_GW = 14
+
+
+def test_limitations_note_free_transfer_fallback() -> None:
+    fallback = _limitations(None, free_transfers_fallback=True)
+    bound = _limitations(None, free_transfers_fallback=False)
+
+    assert any("fell back to 1" in line for line in fallback)
+    assert all("fell back to 1" not in line for line in bound)
 
 
 def _bootstrap() -> dict[str, object]:

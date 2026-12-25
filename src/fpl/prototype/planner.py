@@ -54,6 +54,11 @@ FREE_TRANSFERS_LIMITATION = (
     "picks payload does not expose the saved-transfer balance); verify it in "
     "the FPL app before acting."
 )
+FREE_TRANSFERS_FALLBACK_LIMITATION = (
+    "Free transfers fell back to 1: no valid gameweek-bound value was "
+    "supplied for this gameweek (the slot was empty or expired with its "
+    "gameweek); verify the real balance in the FPL app before acting."
+)
 COMMON_LIMITATIONS: tuple[str, ...] = (
     READ_ONLY_LIMITATION,
     "Double gameweeks are collapsed to one row and treat the player as home if "
@@ -72,8 +77,17 @@ LIMITATIONS: tuple[str, ...] = (
 )
 
 
-def _limitations(state: AuthenticatedState | None) -> list[str]:
+def _limitations(
+    state: AuthenticatedState | None, *, free_transfers_fallback: bool = False
+) -> list[str]:
     if state is None:
+        if free_transfers_fallback:
+            return [
+                READ_ONLY_LIMITATION,
+                SELLING_PRICE_LIMITATION,
+                FREE_TRANSFERS_FALLBACK_LIMITATION,
+                *COMMON_LIMITATIONS[1:],
+            ]
         return list(LIMITATIONS)
     return [
         READ_ONLY_LIMITATION,
@@ -102,6 +116,7 @@ class LivePlanInput:
     triple_captain_threshold: float = 8.0
     bench_boost_threshold: float = 12.0
     state: AuthenticatedState | None = None
+    free_transfers_fallback: bool = False
 
 
 def _resolve_target(
@@ -362,7 +377,9 @@ def build_live_plan(data: LivePlanInput) -> dict[str, Any]:
         },
         "plan": plan_to_dict(plan),
         "chips": chip_recommendations_to_dict(chips),
-        "limitations": _limitations(data.state),
+        "limitations": _limitations(
+            data.state, free_transfers_fallback=data.free_transfers_fallback
+        ),
     }
     if data.state is not None:
         report["authenticated_state"] = authenticated_state_to_dict(data.state)

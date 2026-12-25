@@ -4,7 +4,7 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
-from fpl.prototype.notify_schedule import next_deadline, should_send_now
+from fpl.prototype.notify_schedule import next_deadline, next_gameweek, should_send_now
 
 
 def test_should_send_true_within_window() -> None:
@@ -90,6 +90,31 @@ def test_next_deadline_none_when_no_unfinished_event() -> None:
         ]
     }
     assert next_deadline(payload) is None
+
+
+def test_next_gameweek_uses_is_next_event() -> None:
+    payload = {
+        "events": [
+            {"id": 16, "is_next": True, "finished": False},
+            {"id": 17, "is_next": False, "finished": False},
+        ]
+    }
+    assert next_gameweek(payload) == 16
+
+
+def test_next_gameweek_falls_back_to_first_unfinished() -> None:
+    payload = {
+        "events": [
+            {"id": 15, "is_next": False, "finished": True},
+            {"id": 16, "is_next": False, "finished": False},
+        ]
+    }
+    assert next_gameweek(payload) == 16
+
+
+def test_next_gameweek_none_when_no_unfinished_event() -> None:
+    payload = {"events": [{"id": 38, "is_next": False, "finished": True}]}
+    assert next_gameweek(payload) is None
 
 
 def test_should_send_rejects_negative_lead() -> None:

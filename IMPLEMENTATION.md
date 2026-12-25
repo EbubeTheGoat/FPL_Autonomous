@@ -9,6 +9,21 @@ repeat rehearsal confirmed one unapproved transfer. No further FPL write is
 authorised without a fresh authenticated capture, a fresh plan and an explicit
 single-use approval token.
 
+## Free-transfer slot is gameweek-bound with fallback to 1 (correction, 2026-12-25)
+
+Supersedes the strict-refusal behaviour below. A manually supplied
+free-transfer value is bound to one upcoming gameweek
+(`--free-transfers N --free-transfers-gameweek GW`; workflow variables
+`FPL_FREE_TRANSFERS` + `FPL_FREE_TRANSFERS_GW`). It applies only to that
+gameweek; once that gameweek passes (bound GW != target GW) the slot is
+expired/none, and planning falls back to 1 free transfer, recorded in the
+plan limitations. An authenticated `--state` capture still wins with its
+exact value. Tests first: resolver matrix (empty/expired/bound/unbound/
+state/conflict/negative/invalid-GW), `next_gameweek` helper, and fallback
+limitation failed before implementation, then passed (179 prototype tests);
+an expired-slot smoke run confirmed `free_transfers: 1` plus the fallback
+limitation in the generated plan.
+
 ## Exact free transfers — user chose Option 1 (2026-12-22)
 
 The owner chose to supply the exact balance manually each gameweek

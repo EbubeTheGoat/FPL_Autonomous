@@ -39,6 +39,7 @@ python -m fpl.prototype backtest --first-gw 1 --last-gw 10
 # 3. Produce next-gameweek advice for your team (public data only)
 python -m fpl.prototype plan --team-id <your-fpl-team-id> `
   --free-transfers <exact N from the FPL app> `
+  --free-transfers-gameweek <the upcoming gameweek number> `
   --output data/prototype/reports/plan-latest.json
 ```
 
@@ -46,12 +47,15 @@ Notes:
 
 - Responses are cached under `data/prototype/cache/` — add `--refresh` to
   refetch. The cache is git-ignored; it is regenerable.
-- **Free transfers are never guessed.** The public API doesn't expose the
-  balance, so `plan` requires `--free-transfers N` with the exact number
-  shown in the FPL app (the chosen way to run this — update it each
-  gameweek). Alternatively `--state PATH` loads an authenticated capture
-  (exact selling prices, bank, free transfers, deadline — see
-  `data/prototype/state/` for the format); a stale/mismatched capture aborts.
+- **Free transfers are gameweek-bound.** The public API doesn't expose the
+  balance, so supply `--free-transfers N --free-transfers-gameweek GW` with
+  the exact number for that one upcoming gameweek (update it each
+  gameweek). After that gameweek the slot expires; with no valid slot for
+  the target gameweek, planning falls back to **1 free transfer** (recorded
+  in the plan limitations). Alternatively `--state PATH` loads an
+  authenticated capture (exact selling prices, bank, free transfers,
+  deadline — see `data/prototype/state/` for the format); a stale/mismatched
+  capture aborts.
 - Chips in the plan are heuristic advice only; they never enter the optimiser.
 
 ## Notify (optional, Telegram)
@@ -76,9 +80,10 @@ the `FPL_TEAM_ID` repo variable (your team ID from `.env.example` — keep it
 in GitHub variables / your local git-ignored `.env`, never hardcoded in the
 workflow). Manual
 `workflow_dispatch` runs always regenerate and send. For exact free
-transfers, set the `FPL_FREE_TRANSFERS` repo variable to the balance shown
-in the FPL app each gameweek before the 24h window opens (the workflow
-fails rather than guessing if it's unset). Selling prices are approximated
+transfers, set `FPL_FREE_TRANSFERS` + `FPL_FREE_TRANSFERS_GW` repo variables
+(the balance and the one upcoming gameweek it belongs to) before the 24h
+window opens each gameweek; an empty/expired slot falls back to 1 free
+transfer. Selling prices are approximated
 under this option (listed in the plan's limitations); an authenticated
 capture at `data/prototype/state/latest.json` is supported as an alternative
 if present.

@@ -14,10 +14,12 @@ env:
   # Your FPL team ID from repo variable FPL_TEAM_ID (see .env.example).
   # Never hardcode it here; the regenerate step fails clearly if unset.
   FPL_TEAM_ID: ${{ vars.FPL_TEAM_ID }}
-  # Exact free-transfer balance, used only when no committed state capture
-  # exists. Set this repo variable each gameweek (from the FPL app) or commit
-  # data/prototype/state/latest.json; the workflow never guesses the balance.
+  # Free-transfer slot: FPL_FREE_TRANSFERS is the exact balance from the app
+  # for ONE upcoming gameweek only, named by FPL_FREE_TRANSFERS_GW. After
+  # that gameweek the slot expires (treated as empty) and planning falls
+  # back to 1 free transfer. A committed state capture, if present, wins.
   FPL_FREE_TRANSFERS: ${{ vars.FPL_FREE_TRANSFERS }}
+  FPL_FREE_TRANSFERS_GW: ${{ vars.FPL_FREE_TRANSFERS_GW }}
 
 jobs:
   notify:
@@ -46,7 +48,11 @@ jobs:
           import os
 
           import httpx
-          from fpl.prototype.notify_schedule import next_deadline, should_send_now
+          from fpl.prototype.notify_schedule import (
+              next_deadline,
+              next_gameweek,
+              should_send_now,
+          )
 
           payload = httpx.get(
               "https://fantasy.premierleague.com/api/bootstrap-static/",
@@ -58,10 +64,12 @@ jobs:
           due = os.environ.get("EVENT_NAME") == "workflow_dispatch" or should_send_now(
               deadline=deadline, window_minutes=15
           )
+          gw = next_gameweek(payload)
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as fh:
               fh.write(f"due={'true' if due else 'false'}\n")
               fh.write(f"deadline={deadline.isoformat() if deadline else ''}\n")
-          print(f"next deadline: {deadline}; due: {due}")
+              fh.write(f"next_gw={gw if gw is not None else ''}\n")
+          print(f"next gameweek: {gw}; deadline: {deadline}; due: {due}")
           PY
 
       - name: Regenerate plan from live data
@@ -75,16 +83,22 @@ jobs:
             echo "::error::Model artifact data/prototype/model/model.json is not committed. Commit it (see README) so the workflow can regenerate plans."
             exit 1
           fi
-          # Exact free transfers: committed authenticated capture wins;
-          # otherwise the FPL_FREE_TRANSFERS repo variable. Never defaulted.
+          # Free transfers: committed authenticated capture wins. Otherwise
+          # the gameweek-bound manual slot (FPL_FREE_TRANSFERS for
+          # FPL_FREE_TRANSFERS_GW) applies only to that gameweek; an empty
+          # or expired slot falls back to 1 in the planner (with a
+          # limitation recorded in the plan).
           STATE_ARGS=()
           if [ -f data/prototype/state/latest.json ]; then
             STATE_ARGS=(--state data/prototype/state/latest.json)
+          elif [ -n "${FPL_FREE_TRANSFERS:-}" ] && [ -n "${FPL_FREE_TRANSFERS_GW:-}" ]; then
+            echo "Free-transfer slot: ${FPL_FREE_TRANSFERS} bound to GW${FPL_FREE_TRANSFERS_GW} (next GW ${{ steps.gate.outputs.next_gw }})"
+            STATE_ARGS=(--free-transfers "$FPL_FREE_TRANSFERS" --free-transfers-gameweek "$FPL_FREE_TRANSFERS_GW")
           elif [ -n "${FPL_FREE_TRANSFERS:-}" ]; then
+            echo "::warning::FPL_FREE_TRANSFERS set without FPL_FREE_TRANSFERS_GW; applying it to the target gameweek only."
             STATE_ARGS=(--free-transfers "$FPL_FREE_TRANSFERS")
           else
-            echo "::error::Exact free-transfer balance required: commit data/prototype/state/latest.json or set the FPL_FREE_TRANSFERS repo variable (from the FPL app)."
-            exit 1
+            echo "::warning::No free-transfer slot for this gameweek; falling back to 1 free transfer."
           fi
           python -m fpl.prototype plan \
             --team-id "$FPL_TEAM_ID" \
@@ -121,14 +135,17 @@ jobs:
 #   send it to Telegram. Duplicates are possible within the window (no state).
 # - Requires the trained artifact committed at data/prototype/model/model.json
 #   (data/ is untracked locally; commit the artifact to enable this workflow).
-# - Free transfers are never guessed: commit an authenticated capture at
+# - Free transfers: commit an authenticated capture at
 #   data/prototype/state/latest.json (planner cross-checks it against live
-#   squad/bank/prices and aborts on mismatch) or set repo variable
-#   FPL_FREE_TRANSFERS to the exact balance shown in the FPL app.
-#   Without a capture, selling prices are still approximated (see plan
-#   limitations).
+#   squad/bank/prices and aborts on mismatch), or set repo variables
+#   FPL_FREE_TRANSFERS + FPL_FREE_TRANSFERS_GW for one upcoming gameweek
+#   only. An empty or expired slot (bound to a past/other gameweek) becomes
+#   none, and planning falls back to 1 free transfer with that recorded in
+#   the plan limitations. Without a capture, selling prices are still
+#   approximated (see plan limitations).
 # - Set GitHub Secrets: TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID.
 # - Set GitHub repo variables: FPL_TEAM_ID (your team ID; see .env.example,
-#   never hardcode it in this file) and FPL_FREE_TRANSFERS (per gameweek).
+#   never hardcode it in this file), FPL_FREE_TRANSFERS and
+#   FPL_FREE_TRANSFERS_GW (per gameweek; update both each week).
 # - Advice only; this workflow never writes to the official FPL API.
 # - workflow_dispatch always regenerates and sends (useful for testing).

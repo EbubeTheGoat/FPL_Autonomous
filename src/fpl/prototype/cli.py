@@ -61,34 +61,48 @@ class CliError(Exception):
     """Raised for invalid command-line combinations."""
 
 
+FALLBACK_FREE_TRANSFERS = 1
+
+
 def _resolve_free_transfers(
     state: AuthenticatedState | None,
     requested: int | None,
-) -> int:
-    """Resolve the exact free-transfer balance; never guess it.
+    requested_gameweek: int | None = None,
+    target_gameweek: int | None = None,
+) -> tuple[int, bool]:
+    """Resolve the free-transfer balance and whether the fallback was used.
 
-    Priority: authenticated state capture, then an explicit ``--free-transfers``
-    value. The public FPL API does not expose the balance, so with neither
-    input the exact number is unknown and planning must refuse rather than
-    silently assume one free transfer (which produced wrong plans when the
-    real balance differed).
+    Priority: authenticated state capture (exact, cross-checked by the
+    planner), then an explicit ``--free-transfers`` value. A manually
+    supplied value may be bound to one gameweek via
+    ``--free-transfers-gameweek``: it applies only to that upcoming
+    gameweek and expires with it. When no valid value applies to the
+    target gameweek (slot empty, or bound to another gameweek), the
+    balance falls back to :data:`FALLBACK_FREE_TRANSFERS` and the caller
+    records that in the plan limitations.
     """
     if requested is not None and requested < 0:
         raise CliError(f"--free-transfers must not be negative (got {requested})")
-    if state is None:
-        if requested is None:
-            raise CliError(
-                "exact free-transfer balance unknown: pass --state with an "
-                "authenticated capture, or --free-transfers N with the number "
-                "shown in the FPL app (public data does not expose it)"
-            )
-        return requested
-    if requested is not None and requested != state.free_transfers:
+    if requested_gameweek is not None and requested_gameweek <= 0:
         raise CliError(
-            f"--free-transfers {requested} conflicts with the authenticated "
-            f"state value {state.free_transfers}"
+            f"--free-transfers-gameweek must be positive (got {requested_gameweek})"
         )
-    return state.free_transfers
+    if state is not None:
+        if requested is not None and requested != state.free_transfers:
+            raise CliError(
+                f"--free-transfers {requested} conflicts with the authenticated "
+                f"state value {state.free_transfers}"
+            )
+        return state.free_transfers, False
+    if requested is None:
+        return FALLBACK_FREE_TRANSFERS, True
+    if (
+        requested_gameweek is not None
+        and target_gameweek is not None
+        and requested_gameweek != target_gameweek
+    ):
+        return FALLBACK_FREE_TRANSFERS, True
+    return requested, False
 
 
 def _fetch_json(
@@ -135,7 +149,6 @@ def _plan_command(args: argparse.Namespace) -> dict[str, Any]:
                 f"authenticated state belongs to team {state.team_id}, not "
                 f"{args.team_id}"
             )
-    free_transfers = _resolve_free_transfers(state, args.free_transfers)
 
     with httpx.Client(
         timeout=httpx.Timeout(30.0),
@@ -157,6 +170,12 @@ def _plan_command(args: argparse.Namespace) -> dict[str, Any]:
         )
         if target is None:
             raise CliError("could not resolve the target gameweek")
+        free_transfers, free_transfers_fallback = _resolve_free_transfers(
+            state,
+            args.free_transfers,
+            args.free_transfers_gameweek,
+            target.number,
+        )
         picks_event = index.current_event or index.next_event
         if picks_event is None:
             raise CliError("could not resolve the gameweek for team picks")
@@ -200,6 +219,7 @@ def _plan_command(args: argparse.Namespace) -> dict[str, Any]:
             artifact_path=artifact,
             season=args.season,
             free_transfers=free_transfers,
+            free_transfers_fallback=free_transfers_fallback,
             state=state,
             rules=_load_rules(),
             target_gw=args.gameweek,
@@ -292,8 +312,15 @@ def build_parser() -> argparse.ArgumentParser:
     plan.add_argument(
         "--free-transfers",
         type=int,
-        help="exact saved transfers when no authenticated state is supplied "
-        "(required without --state; see FPL app transfers page)",
+        help="exact saved transfers for the target gameweek when no "
+        "authenticated state is supplied (see FPL app); falls back to 1 "
+        "when no valid value applies",
+    )
+    plan.add_argument(
+        "--free-transfers-gameweek",
+        type=int,
+        help="gameweek the --free-transfers value belongs to; it expires "
+        "with that gameweek (then the fallback of 1 applies)",
     )
     plan.add_argument(
         "--state",

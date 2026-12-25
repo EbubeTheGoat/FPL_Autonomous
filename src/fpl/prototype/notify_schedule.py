@@ -33,6 +33,34 @@ def _parse_deadline(deadline: Any) -> datetime | None:
     return dt.astimezone(UTC)
 
 
+def _next_event(payload: Mapping[str, Any]) -> Mapping[str, Any] | None:
+    events = payload.get("events")
+    if not isinstance(events, list):
+        return None
+    candidates = [e for e in events if isinstance(e, Mapping)]
+    chosen = next((e for e in candidates if e.get("is_next")), None)
+    if chosen is None:
+        chosen = next((e for e in candidates if not e.get("finished")), None)
+    return chosen
+
+
+def next_gameweek(payload: Mapping[str, Any]) -> int | None:
+    """Return the number of the next gameweek in a bootstrap-static payload.
+
+    Uses the same selection as :func:`next_deadline` (``is_next`` first,
+    otherwise first unfinished). Used to check whether a manually supplied
+    free-transfer slot is bound to the upcoming gameweek or has expired
+    with a previous one. Returns None when no unfinished event exists.
+    """
+    chosen = _next_event(payload)
+    if chosen is None:
+        return None
+    number = chosen.get("id")
+    if isinstance(number, bool) or not isinstance(number, int) or number <= 0:
+        return None
+    return number
+
+
 def next_deadline(payload: Mapping[str, Any]) -> datetime | None:
     """Return the deadline of the next gameweek in a bootstrap-static payload.
 
@@ -41,13 +69,7 @@ def next_deadline(payload: Mapping[str, Any]) -> datetime | None:
     ``deadline_time``. Used to gate plan regeneration on the *live* deadline
     rather than a committed plan file.
     """
-    events = payload.get("events")
-    if not isinstance(events, list):
-        return None
-    candidates = [e for e in events if isinstance(e, Mapping)]
-    chosen = next((e for e in candidates if e.get("is_next")), None)
-    if chosen is None:
-        chosen = next((e for e in candidates if not e.get("finished")), None)
+    chosen = _next_event(payload)
     if chosen is None:
         return None
     return _parse_deadline(chosen.get("deadline_time"))
