@@ -25,7 +25,7 @@ from fpl.prototype.backtest import (
     backtest_gameweek,
     summarise,
 )
-from fpl.prototype.features import build_feature_rows, enrich_opponent_context
+from fpl.prototype.features import build_feature_rows
 from fpl.prototype.history import load_history
 from fpl.prototype.model import TrainingResult, predict_frame, train_and_save
 from fpl.prototype.optimiser import PrototypeRules

@@ -119,6 +119,13 @@ def _require_mapping(value: Any, label: str) -> Mapping[str, Any]:
     return value
 
 
+def _team_int(team: Mapping[str, Any], key: str) -> int:
+    try:
+        return int(team.get(key) or 0)
+    except (TypeError, ValueError):
+        return 0
+
+
 def build_bootstrap_index(payload: Mapping[str, Any]) -> BootstrapIndex:
     """Build the prototype lookup tables from a bootstrap-static payload."""
     teams_payload = _require_list(payload, "teams")
@@ -136,21 +143,16 @@ def build_bootstrap_index(payload: Mapping[str, Any]) -> BootstrapIndex:
         except (KeyError, TypeError, ValueError) as exc:
             raise LiveDataError("team entry is missing a valid id or name") from exc
         teams[team_id] = name
-        def _ti(key: str) -> int:
-            try:
-                return int(team.get(key) or 0)
-            except (TypeError, ValueError):
-                return 0
         team_meta[team_id] = TeamMeta(
             team_id=team_id,
             name=name,
-            strength=_ti("strength"),
-            strength_attack_home=_ti("strength_attack_home"),
-            strength_attack_away=_ti("strength_attack_away"),
-            strength_defence_home=_ti("strength_defence_home"),
-            strength_defence_away=_ti("strength_defence_away"),
-            strength_overall_home=_ti("strength_overall_home"),
-            strength_overall_away=_ti("strength_overall_away"),
+            strength=_team_int(team, "strength"),
+            strength_attack_home=_team_int(team, "strength_attack_home"),
+            strength_attack_away=_team_int(team, "strength_attack_away"),
+            strength_defence_home=_team_int(team, "strength_defence_home"),
+            strength_defence_away=_team_int(team, "strength_defence_away"),
+            strength_overall_home=_team_int(team, "strength_overall_home"),
+            strength_overall_away=_team_int(team, "strength_overall_away"),
         )
 
     positions: dict[int, str] = {}
@@ -364,10 +366,7 @@ def target_opponent_context(
     opponent_id: int | None = None
     is_home: bool | None = None
     for fixture in fixtures:
-        try:
-            if int(fixture.get("event")) != event_id:
-                continue
-        except (TypeError, ValueError):
+        if _safe_int(fixture.get("event")) != event_id:
             continue
         try:
             home = int(fixture["team_h"])

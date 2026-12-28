@@ -332,17 +332,23 @@ def _one_hot_features(frame: pd.DataFrame, schema: FeatureSchema) -> pd.DataFram
 def _team_match_rows(frame: pd.DataFrame) -> pd.DataFrame:
     """Return one row per (season, team, GW) with goals for/against when known."""
     needed = {"season", "team", "GW", "was_home", "team_h_score", "team_a_score"}
-    if not needed.issubset(frame.columns):
+    if not needed.issubset({str(column) for column in frame.columns}):
         return pd.DataFrame(
             columns=["season", "team", "GW", "goals_for", "goals_against"]
         )
-    work = frame.loc[:, ["season", "team", "GW", "was_home", "team_h_score", "team_a_score"]].copy()
+    work = frame.loc[
+        :, ["season", "team", "GW", "was_home", "team_h_score", "team_a_score"]
+    ].copy()
     work["team"] = _as_series(work["team"]).map(normalise_team)
     work["GW"] = pd.to_numeric(_as_series(work["GW"]), errors="coerce")
     work = work.dropna(subset=["GW"])
     work["GW"] = _as_series(work["GW"]).astype("int64")
-    work["team_h_score"] = pd.to_numeric(_as_series(work["team_h_score"]), errors="coerce")
-    work["team_a_score"] = pd.to_numeric(_as_series(work["team_a_score"]), errors="coerce")
+    work["team_h_score"] = pd.to_numeric(
+        _as_series(work["team_h_score"]), errors="coerce"
+    )
+    work["team_a_score"] = pd.to_numeric(
+        _as_series(work["team_a_score"]), errors="coerce"
+    )
     # one record per team match
     work = work.drop_duplicates(subset=["season", "team", "GW"])
     home = _as_bool(_as_series(work["was_home"]))
@@ -371,7 +377,8 @@ def _opponent_name_map(matches: pd.DataFrame) -> pd.DataFrame:
     # We don't have was_home here, but we can infer by pairing teams in same season/GW
     # with complementary goals (A for == B against and A against == B for).
     rows: list[dict[str, object]] = []
-    for (season, gw), grp in matches.groupby(["season", "GW"], sort=False):
+    for group_key, grp in matches.groupby(["season", "GW"], sort=False):
+        season, gw = cast("tuple[str, int]", group_key)
         g = grp.reset_index(drop=True)
         used: set[int] = set()
         for i in range(len(g)):
@@ -386,8 +393,22 @@ def _opponent_name_map(matches: pd.DataFrame) -> pd.DataFrame:
                 ):
                     ti = str(g.loc[i, "team"])
                     tj = str(g.loc[j, "team"])
-                    rows.append({"season": season, "team": ti, "GW": int(gw), "opponent_team_name": tj})
-                    rows.append({"season": season, "team": tj, "GW": int(gw), "opponent_team_name": ti})
+                    rows.append(
+                        {
+                            "season": season,
+                            "team": ti,
+                            "GW": int(gw),
+                            "opponent_team_name": tj,
+                        }
+                    )
+                    rows.append(
+                        {
+                            "season": season,
+                            "team": tj,
+                            "GW": int(gw),
+                            "opponent_team_name": ti,
+                        }
+                    )
                     used.add(i)
                     used.add(j)
                     break
@@ -422,15 +443,18 @@ def enrich_opponent_context(raw: pd.DataFrame) -> pd.DataFrame:
     matches["team_goals_conceded_pg"] = grp["goals_against"].transform(
         lambda s: s.shift(1).expanding(min_periods=1).mean()
     )
-    team_stats = matches.loc[:, ["season", "team", "GW", "team_goals_scored_pg", "team_goals_conceded_pg"]]
+    team_stats = matches.loc[
+        :, ["season", "team", "GW", "team_goals_scored_pg", "team_goals_conceded_pg"]
+    ]
 
-    opp_map = _opponent_name_map(matches.loc[:, ["season", "team", "GW", "goals_for", "goals_against"]])
+    opp_map = _opponent_name_map(
+        matches.loc[:, ["season", "team", "GW", "goals_for", "goals_against"]]
+    )
     if opp_map.empty:
         # Can't identify opponent; still no leakage-safe opponent stats.
         return frame
 
     # Attach opponent name to each row
-    key_cols = ["season", "team", "GW"]
     frame["_team_norm"] = _as_series(frame["team"]).map(normalise_team)
     frame["_gw_num"] = pd.to_numeric(_as_series(frame["GW"]), errors="coerce")
     opp_map = opp_map.rename(columns={"team": "_team_norm", "GW": "_gw_num"})
@@ -446,7 +470,9 @@ def enrich_opponent_context(raw: pd.DataFrame) -> pd.DataFrame:
         }
     )
     merged = merged.merge(
-        opp_stats[["season", "opponent_team_name", "_gw_num", "_opp_gs_pg", "_opp_gc_pg"]],
+        opp_stats[
+            ["season", "opponent_team_name", "_gw_num", "_opp_gs_pg", "_opp_gc_pg"]
+        ],
         on=["season", "opponent_team_name", "_gw_num"],
         how="left",
     )
@@ -456,8 +482,10 @@ def enrich_opponent_context(raw: pd.DataFrame) -> pd.DataFrame:
         ("opponent_goals_scored", "_opp_gs_pg"),
         ("opponent_goals_conceded", "_opp_gc_pg"),
     ):
-        computed = pd.to_numeric(merged[src], errors="coerce")
-        existing = pd.to_numeric(_as_series(merged[dst]), errors="coerce").fillna(0.0)
+        computed = _as_series(pd.to_numeric(_as_series(merged[src]), errors="coerce"))
+        existing = _as_series(
+            pd.to_numeric(_as_series(merged[dst]), errors="coerce")
+        ).fillna(0.0)
         # prefer computed when available
         merged[dst] = np.where(computed.notna(), computed, existing)
 
@@ -465,21 +493,46 @@ def enrich_opponent_context(raw: pd.DataFrame) -> pd.DataFrame:
     # Higher attack/overall when opponent scores more; higher defensive strength
     # when opponent concedes fewer. This is a deterministic, verified-stat-derived
     # proxy (not FPL's proprietary rating) so it works for training history.
-    gs = pd.to_numeric(_as_series(merged["opponent_goals_scored"]), errors="coerce").fillna(0.0)
-    gc = pd.to_numeric(_as_series(merged["opponent_goals_conceded"]), errors="coerce").fillna(0.0)
+    gs = _as_series(
+        pd.to_numeric(_as_series(merged["opponent_goals_scored"]), errors="coerce")
+    ).fillna(0.0)
+    gc = _as_series(
+        pd.to_numeric(_as_series(merged["opponent_goals_conceded"]), errors="coerce")
+    ).fillna(0.0)
     # only derive proxy where we actually have opponent goal data
     has = (gs > 0) | (gc > 0)
-    existing_att = pd.to_numeric(_as_series(merged["opponent_strength_attack"]), errors="coerce").fillna(0.0)
-    existing_def = pd.to_numeric(_as_series(merged["opponent_strength_defence"]), errors="coerce").fillna(0.0)
-    existing_ovr = pd.to_numeric(_as_series(merged["opponent_strength"]), errors="coerce").fillna(0.0)
+    existing_att = _as_series(
+        pd.to_numeric(_as_series(merged["opponent_strength_attack"]), errors="coerce")
+    ).fillna(0.0)
+    existing_def = _as_series(
+        pd.to_numeric(_as_series(merged["opponent_strength_defence"]), errors="coerce")
+    ).fillna(0.0)
+    existing_ovr = _as_series(
+        pd.to_numeric(_as_series(merged["opponent_strength"]), errors="coerce")
+    ).fillna(0.0)
     proxy_att = (gs * 100.0).clip(lower=0.0)
     proxy_def = (gc * 100.0).clip(lower=0.0)
     proxy_ovr = ((gs + gc) * 50.0).clip(lower=0.0)
-    merged["opponent_strength_attack"] = np.where(has & (existing_att == 0.0), proxy_att, existing_att)
-    merged["opponent_strength_defence"] = np.where(has & (existing_def == 0.0), proxy_def, existing_def)
-    merged["opponent_strength"] = np.where(has & (existing_ovr == 0.0), proxy_ovr, existing_ovr)
+    merged["opponent_strength_attack"] = np.where(
+        has & (existing_att == 0.0), proxy_att, existing_att
+    )
+    merged["opponent_strength_defence"] = np.where(
+        has & (existing_def == 0.0), proxy_def, existing_def
+    )
+    merged["opponent_strength"] = np.where(
+        has & (existing_ovr == 0.0), proxy_ovr, existing_ovr
+    )
 
-    merged = merged.drop(columns=["_team_norm", "_gw_num", "opponent_team_name", "_opp_gs_pg", "_opp_gc_pg"], errors="ignore")
+    merged = merged.drop(
+        columns=[
+            "_team_norm",
+            "_gw_num",
+            "opponent_team_name",
+            "_opp_gs_pg",
+            "_opp_gc_pg",
+        ],
+        errors="ignore",
+    )
     return merged
 
 
