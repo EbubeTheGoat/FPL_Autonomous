@@ -26,6 +26,7 @@ from fpl.prototype.live import (
     element_history_frame,
     picks_to_squad,
     target_home_status,
+    target_opponent_context,
 )
 from fpl.prototype.model import predict_frame
 from fpl.prototype.optimiser import (
@@ -299,6 +300,12 @@ def build_live_plan(data: LivePlanInput) -> dict[str, Any]:
                     f"gameweek {target.number}"
                 )
             continue
+        opponent_context = target_opponent_context(
+            data.fixtures,
+            index,
+            team_id=player.team_id,
+            event_id=target.number,
+        )
         frames.append(
             element_history_frame(
                 player,
@@ -306,6 +313,7 @@ def build_live_plan(data: LivePlanInput) -> dict[str, Any]:
                 season=data.season,
                 target_gw=target.number,
                 was_home=was_home,
+                opponent_context=opponent_context,
             )
         )
     if not frames:

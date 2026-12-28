@@ -54,6 +54,19 @@ EWM_COLUMNS: tuple[str, ...] = (
     "expected_assists",
 )
 
+# Opponent/context features are known before the target gameweek and are not
+# rolled/lagged (they describe the upcoming fixture, not past player output).
+# Values come from verified FPL bootstrap/fixture data (live) or are derived
+# from recorded match scores (history). Missing values default to 0.0 so older
+# history files without opponent columns remain loadable.
+CONTEXT_COLUMNS: tuple[str, ...] = (
+    "opponent_strength",
+    "opponent_strength_attack",
+    "opponent_strength_defence",
+    "opponent_goals_scored",
+    "opponent_goals_conceded",
+)
+
 POSITIONS: tuple[str, ...] = ("DEF", "FWD", "GK", "MID")
 
 # The official FPL API abbreviates goalkeeper as GKP; the historical dataset
@@ -106,6 +119,11 @@ SOURCE_COLUMNS: tuple[str, ...] = (
     "minutes",
     *ROLLBACK_COLUMNS,
 )
+
+# Optional per-row context columns (opponent strength/stats). They are kept
+# out of the strict source requirement so older/partial history files still
+# load; missing values are filled with 0.0 during assembly.
+OPTIONAL_CONTEXT_COLUMNS: tuple[str, ...] = CONTEXT_COLUMNS
 
 _REQUIRED_SOURCE_COLUMNS = frozenset(SOURCE_COLUMNS)
 
@@ -162,12 +180,20 @@ def _as_series(value: object) -> pd.Series:
     return cast(pd.Series, value)
 
 
-def feature_names(schema: FeatureSchema | None = None) -> tuple[str, ...]:
+def feature_names(
+    schema: FeatureSchema | None = None,
+    *,
+    include_context: bool = True,
+) -> tuple[str, ...]:
     """Return the ordered feature names for a schema.
 
     The order is fixed: lag/rolling features in rollback-column order, then the
-    exponentially weighted features, then the per-90 value, then the one-hot
-    position, team and home/away columns.
+    exponentially weighted features, then the per-90 value, then opponent/context
+    features (known for the target fixture), then one-hot position, team and
+    home/away columns.
+
+    ``include_context`` exists for backward compatibility with model artifacts
+    trained before opponent-context features were added.
     """
     resolved = schema or FeatureSchema()
     names: list[str] = []
@@ -184,6 +210,8 @@ def feature_names(schema: FeatureSchema | None = None) -> tuple[str, ...]:
     for column in EWM_COLUMNS:
         names.append(f"{column}_ewm")
     names.append("pts_per_90_r5")
+    if include_context:
+        names.extend(CONTEXT_COLUMNS)
     names.extend(f"position_{position}" for position in resolved.positions)
     names.extend(f"team_{team}" for team in resolved.teams)
     names.extend(f"was_home_{value}" for value in resolved.was_home_values)
@@ -212,6 +240,10 @@ def _aggregate_double_gameweeks(frame: pd.DataFrame) -> pd.DataFrame:
     aggregation: dict[str, object] = {
         column: (lambda values: values.sum(min_count=1)) for column in numeric_columns
     }
+    # Context describes the upcoming/opponent fixture; for a DGW keep the first
+    # (consistent with the existing was_home='max' simplification).
+    for column in CONTEXT_COLUMNS:
+        aggregation[column] = "first"
     aggregation["was_home"] = "max"
     aggregation["team"] = "first"
     aggregation["position"] = "first"
@@ -297,6 +329,160 @@ def _one_hot_features(frame: pd.DataFrame, schema: FeatureSchema) -> pd.DataFram
     return pd.DataFrame(columns, index=frame.index)
 
 
+def _team_match_rows(frame: pd.DataFrame) -> pd.DataFrame:
+    """Return one row per (season, team, GW) with goals for/against when known."""
+    needed = {"season", "team", "GW", "was_home", "team_h_score", "team_a_score"}
+    if not needed.issubset(frame.columns):
+        return pd.DataFrame(
+            columns=["season", "team", "GW", "goals_for", "goals_against"]
+        )
+    work = frame.loc[:, ["season", "team", "GW", "was_home", "team_h_score", "team_a_score"]].copy()
+    work["team"] = _as_series(work["team"]).map(normalise_team)
+    work["GW"] = pd.to_numeric(_as_series(work["GW"]), errors="coerce")
+    work = work.dropna(subset=["GW"])
+    work["GW"] = _as_series(work["GW"]).astype("int64")
+    work["team_h_score"] = pd.to_numeric(_as_series(work["team_h_score"]), errors="coerce")
+    work["team_a_score"] = pd.to_numeric(_as_series(work["team_a_score"]), errors="coerce")
+    # one record per team match
+    work = work.drop_duplicates(subset=["season", "team", "GW"])
+    home = _as_bool(_as_series(work["was_home"]))
+    goals_for = pd.Series(
+        np.where(home, work["team_h_score"], work["team_a_score"]),
+        index=work.index,
+        dtype="float64",
+    )
+    goals_against = pd.Series(
+        np.where(home, work["team_a_score"], work["team_h_score"]),
+        index=work.index,
+        dtype="float64",
+    )
+    out = work.loc[:, ["season", "team", "GW"]].copy()
+    out["goals_for"] = goals_for
+    out["goals_against"] = goals_against
+    out = out.dropna(subset=["goals_for", "goals_against"])
+    return out.reset_index(drop=True)
+
+
+def _opponent_name_map(matches: pd.DataFrame) -> pd.DataFrame:
+    """Map each (season, team, GW) to opponent team name using match scores."""
+    if matches.empty:
+        return pd.DataFrame(columns=["season", "team", "GW", "opponent_team_name"])
+    # Build home/away rows
+    # We don't have was_home here, but we can infer by pairing teams in same season/GW
+    # with complementary goals (A for == B against and A against == B for).
+    rows: list[dict[str, object]] = []
+    for (season, gw), grp in matches.groupby(["season", "GW"], sort=False):
+        g = grp.reset_index(drop=True)
+        used: set[int] = set()
+        for i in range(len(g)):
+            if i in used:
+                continue
+            for j in range(i + 1, len(g)):
+                if j in used:
+                    continue
+                if (
+                    g.loc[i, "goals_for"] == g.loc[j, "goals_against"]
+                    and g.loc[i, "goals_against"] == g.loc[j, "goals_for"]
+                ):
+                    ti = str(g.loc[i, "team"])
+                    tj = str(g.loc[j, "team"])
+                    rows.append({"season": season, "team": ti, "GW": int(gw), "opponent_team_name": tj})
+                    rows.append({"season": season, "team": tj, "GW": int(gw), "opponent_team_name": ti})
+                    used.add(i)
+                    used.add(j)
+                    break
+    return pd.DataFrame(rows, columns=["season", "team", "GW", "opponent_team_name"])
+
+
+def enrich_opponent_context(raw: pd.DataFrame) -> pd.DataFrame:
+    """Add opponent strength/goals context columns when they can be derived.
+
+    Uses only pre-gameweek information (rolling averages shifted by 1 GW) so
+    the current gameweek's result never leaks into its own features. When the
+    required columns are unavailable (e.g. older history without scores), the
+    context columns are left as 0.0.
+    """
+    if not isinstance(raw, pd.DataFrame):
+        return raw
+    frame = raw.copy()
+    for column in CONTEXT_COLUMNS:
+        if column not in frame.columns:
+            frame[column] = 0.0
+
+    matches = _team_match_rows(frame)
+    if matches.empty:
+        return frame
+
+    # Pre-game team averages (no leakage): shift(1) then expanding mean.
+    matches = matches.sort_values(["season", "team", "GW"], kind="mergesort")
+    grp = matches.groupby(["season", "team"], sort=False)
+    matches["team_goals_scored_pg"] = grp["goals_for"].transform(
+        lambda s: s.shift(1).expanding(min_periods=1).mean()
+    )
+    matches["team_goals_conceded_pg"] = grp["goals_against"].transform(
+        lambda s: s.shift(1).expanding(min_periods=1).mean()
+    )
+    team_stats = matches.loc[:, ["season", "team", "GW", "team_goals_scored_pg", "team_goals_conceded_pg"]]
+
+    opp_map = _opponent_name_map(matches.loc[:, ["season", "team", "GW", "goals_for", "goals_against"]])
+    if opp_map.empty:
+        # Can't identify opponent; still no leakage-safe opponent stats.
+        return frame
+
+    # Attach opponent name to each row
+    key_cols = ["season", "team", "GW"]
+    frame["_team_norm"] = _as_series(frame["team"]).map(normalise_team)
+    frame["_gw_num"] = pd.to_numeric(_as_series(frame["GW"]), errors="coerce")
+    opp_map = opp_map.rename(columns={"team": "_team_norm", "GW": "_gw_num"})
+    merged = frame.merge(opp_map, on=["season", "_team_norm", "_gw_num"], how="left")
+
+    # Attach opponent's pre-game averages
+    opp_stats = team_stats.rename(
+        columns={
+            "team": "opponent_team_name",
+            "GW": "_gw_num",
+            "team_goals_scored_pg": "_opp_gs_pg",
+            "team_goals_conceded_pg": "_opp_gc_pg",
+        }
+    )
+    merged = merged.merge(
+        opp_stats[["season", "opponent_team_name", "_gw_num", "_opp_gs_pg", "_opp_gc_pg"]],
+        on=["season", "opponent_team_name", "_gw_num"],
+        how="left",
+    )
+
+    # Fill context columns only where we computed a value; keep existing non-zero.
+    for dst, src in (
+        ("opponent_goals_scored", "_opp_gs_pg"),
+        ("opponent_goals_conceded", "_opp_gc_pg"),
+    ):
+        computed = pd.to_numeric(merged[src], errors="coerce")
+        existing = pd.to_numeric(_as_series(merged[dst]), errors="coerce").fillna(0.0)
+        # prefer computed when available
+        merged[dst] = np.where(computed.notna(), computed, existing)
+
+    # Strength proxy from opponent pre-game averages (available for history too).
+    # Higher attack/overall when opponent scores more; higher defensive strength
+    # when opponent concedes fewer. This is a deterministic, verified-stat-derived
+    # proxy (not FPL's proprietary rating) so it works for training history.
+    gs = pd.to_numeric(_as_series(merged["opponent_goals_scored"]), errors="coerce").fillna(0.0)
+    gc = pd.to_numeric(_as_series(merged["opponent_goals_conceded"]), errors="coerce").fillna(0.0)
+    # only derive proxy where we actually have opponent goal data
+    has = (gs > 0) | (gc > 0)
+    existing_att = pd.to_numeric(_as_series(merged["opponent_strength_attack"]), errors="coerce").fillna(0.0)
+    existing_def = pd.to_numeric(_as_series(merged["opponent_strength_defence"]), errors="coerce").fillna(0.0)
+    existing_ovr = pd.to_numeric(_as_series(merged["opponent_strength"]), errors="coerce").fillna(0.0)
+    proxy_att = (gs * 100.0).clip(lower=0.0)
+    proxy_def = (gc * 100.0).clip(lower=0.0)
+    proxy_ovr = ((gs + gc) * 50.0).clip(lower=0.0)
+    merged["opponent_strength_attack"] = np.where(has & (existing_att == 0.0), proxy_att, existing_att)
+    merged["opponent_strength_defence"] = np.where(has & (existing_def == 0.0), proxy_def, existing_def)
+    merged["opponent_strength"] = np.where(has & (existing_ovr == 0.0), proxy_ovr, existing_ovr)
+
+    merged = merged.drop(columns=["_team_norm", "_gw_num", "opponent_team_name", "_opp_gs_pg", "_opp_gc_pg"], errors="ignore")
+    return merged
+
+
 def build_feature_rows(
     raw: pd.DataFrame,
     schema: FeatureSchema | None = None,
@@ -312,7 +498,13 @@ def build_feature_rows(
     _validate_source(raw)
     resolved = schema or FeatureSchema()
 
-    frame = raw.loc[:, list(SOURCE_COLUMNS)].copy()
+    enriched = enrich_opponent_context(raw)
+    frame = enriched.loc[:, list(SOURCE_COLUMNS)].copy()
+    for column in CONTEXT_COLUMNS:
+        if column in enriched.columns:
+            frame[column] = enriched[column]
+        else:
+            frame[column] = 0.0
     frame["team"] = _as_series(frame["team"]).map(normalise_team)
     frame["position"] = _as_series(frame["position"]).map(normalise_position)
     frame["was_home"] = _as_bool(_as_series(frame["was_home"]))
@@ -342,7 +534,7 @@ def build_feature_rows(
         kind="mergesort",
     ).reset_index(drop=True)
 
-    for column in [*ROLLBACK_COLUMNS, "minutes"]:
+    for column in [*ROLLBACK_COLUMNS, "minutes", *CONTEXT_COLUMNS]:
         values = pd.to_numeric(_as_series(frame[column]), errors="coerce")
         frame[column] = _as_series(values).astype("float64")
 

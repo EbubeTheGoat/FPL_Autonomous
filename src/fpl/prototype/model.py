@@ -201,6 +201,10 @@ def predict_frame(
     The returned series is indexed like ``frame`` so callers can attach the
     predictions without relying on row order. A schema mismatch is rejected
     before inference so the adapter never sees a differently ordered matrix.
+
+    For backward compatibility, if the saved artifact was trained before
+    opponent-context features existed, the frame is projected down to the
+    artifact's feature list (context columns are ignored rather than failing).
     """
     from fpl.application.ports.prediction_model import (
         PlayerSeasonFeatureRow,
@@ -216,11 +220,16 @@ def predict_frame(
         XGBoostModelConfiguration(artifact_path=Path(artifact_path))
     )
     if model.feature_names != names:
-        raise ModelTrainingError(
-            "prediction frame schema does not match the model artifact schema"
-        )
+        # Backward compat: allow older artifacts that lack context features.
+        legacy_names = feature_names(schema, include_context=False)
+        if model.feature_names == legacy_names:
+            names = legacy_names
+        else:
+            raise ModelTrainingError(
+                "prediction frame schema does not match the model artifact schema"
+            )
 
-    matrix = ordered_feature_frame(frame, schema)
+    matrix = frame.loc[:, list(names)].fillna(0.0).astype("float64")
     rows = tuple(
         PlayerSeasonFeatureRow(
             player_season_id=uuid5(_PREDICTION_NAMESPACE, str(position)),

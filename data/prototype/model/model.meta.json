@@ -1,5 +1,5 @@
 {
-  "feature_count": 147,
+  "feature_count": 152,
   "feature_names": [
     "assists_l1",
     "assists_r3",
@@ -115,6 +115,11 @@
     "expected_goals_ewm",
     "expected_assists_ewm",
     "pts_per_90_r5",
+    "opponent_strength",
+    "opponent_strength_attack",
+    "opponent_strength_defence",
+    "opponent_goals_scored",
+    "opponent_goals_conceded",
     "position_DEF",
     "position_FWD",
     "position_GK",
@@ -200,5 +205,5 @@
       true
     ]
   },
-  "trained_at": "2026-12-13T10:43:48.697716+00:00"
+  "trained_at": "2026-12-28T19:53:56.961147+00:00"
 }

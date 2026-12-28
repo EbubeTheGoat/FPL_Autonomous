@@ -15,6 +15,7 @@ from typing import Any
 import pandas as pd
 
 from fpl.prototype.features import (
+    CONTEXT_COLUMNS,
     ROLLBACK_COLUMNS,
     SOURCE_COLUMNS,
     normalise_position,
@@ -25,6 +26,21 @@ from fpl.prototype.optimiser import PlayerOption
 
 class LiveDataError(Exception):
     """Raised when a live FPL payload cannot be normalised as expected."""
+
+
+@dataclass(frozen=True)
+class TeamMeta:
+    """Bootstrap team fields used for opponent-strength context."""
+
+    team_id: int
+    name: str
+    strength: int
+    strength_attack_home: int
+    strength_attack_away: int
+    strength_defence_home: int
+    strength_defence_away: int
+    strength_overall_home: int
+    strength_overall_away: int
 
 
 @dataclass(frozen=True)
@@ -69,6 +85,7 @@ class BootstrapIndex:
 
     players: Mapping[int, PlayerMeta]
     teams: Mapping[int, str]
+    team_meta: Mapping[int, TeamMeta]
     positions: Mapping[int, str]
     events: tuple[EventMeta, ...]
 
@@ -110,6 +127,7 @@ def build_bootstrap_index(payload: Mapping[str, Any]) -> BootstrapIndex:
     events_payload = _require_list(payload, "events")
 
     teams: dict[int, str] = {}
+    team_meta: dict[int, TeamMeta] = {}
     for entry in teams_payload:
         team = _require_mapping(entry, "team entry")
         try:
@@ -118,6 +136,22 @@ def build_bootstrap_index(payload: Mapping[str, Any]) -> BootstrapIndex:
         except (KeyError, TypeError, ValueError) as exc:
             raise LiveDataError("team entry is missing a valid id or name") from exc
         teams[team_id] = name
+        def _ti(key: str) -> int:
+            try:
+                return int(team.get(key) or 0)
+            except (TypeError, ValueError):
+                return 0
+        team_meta[team_id] = TeamMeta(
+            team_id=team_id,
+            name=name,
+            strength=_ti("strength"),
+            strength_attack_home=_ti("strength_attack_home"),
+            strength_attack_away=_ti("strength_attack_away"),
+            strength_defence_home=_ti("strength_defence_home"),
+            strength_defence_away=_ti("strength_defence_away"),
+            strength_overall_home=_ti("strength_overall_home"),
+            strength_overall_away=_ti("strength_overall_away"),
+        )
 
     positions: dict[int, str] = {}
     for entry in element_types_payload:
@@ -187,6 +221,7 @@ def build_bootstrap_index(payload: Mapping[str, Any]) -> BootstrapIndex:
     return BootstrapIndex(
         players=players,
         teams=teams,
+        team_meta=team_meta,
         positions=positions,
         events=tuple(events),
     )
@@ -207,12 +242,18 @@ def element_history_frame(
     season: str,
     target_gw: int,
     was_home: bool | None,
+    opponent_context: Mapping[str, float] | None = None,
 ) -> pd.DataFrame:
     """Normalise one player's element-summary history and append a target row.
 
     ``was_home`` is the player's home/away status in the target gameweek. It is
     ``None`` when the club has no fixture (a blank gameweek), which the caller
     must resolve before asking for a prediction.
+
+    ``opponent_context`` provides verified opponent strength/goals stats for the
+    target gameweek (from FPL bootstrap/fixture data). It is attached only to
+    the target row; historical rows keep 0.0 context unless the caller supplies
+    enriched history.
     """
     if was_home is None:
         raise LiveDataError(
@@ -259,8 +300,21 @@ def element_history_frame(
         # is set non-null so the shared filter keeps the row.
         target[column] = 0.0 if column == "expected_assists" else float("nan")
     target["total_points"] = float("nan")
+    ctx = {column: 0.0 for column in CONTEXT_COLUMNS}
+    if opponent_context:
+        for column in CONTEXT_COLUMNS:
+            if column in opponent_context:
+                try:
+                    ctx[column] = float(opponent_context[column])
+                except (TypeError, ValueError):
+                    ctx[column] = 0.0
+    target.update(ctx)
+    # also ensure history rows have context columns (default 0.0)
+    for row in rows:
+        for column in CONTEXT_COLUMNS:
+            row.setdefault(column, 0.0)
     rows.append(target)
-    return pd.DataFrame(rows, columns=list(SOURCE_COLUMNS))
+    return pd.DataFrame(rows, columns=list(SOURCE_COLUMNS) + list(CONTEXT_COLUMNS))
 
 
 def target_home_status(
@@ -282,6 +336,96 @@ def target_home_status(
         if int(fixture["team_a"]) == team_id:
             return False
     return None
+
+
+def _safe_int(value: object) -> int | None:
+    try:
+        if value is None:
+            return None
+        return int(value)  # type: ignore[arg-type]
+    except (TypeError, ValueError):
+        return None
+
+
+def target_opponent_context(
+    fixtures: Sequence[Mapping[str, Any]],
+    index: BootstrapIndex,
+    *,
+    team_id: int,
+    event_id: int,
+) -> dict[str, float]:
+    """Return opponent strength/goal stats for a team's target gameweek.
+
+    Strength ratings come from verified FPL bootstrap-static team data. Goals
+    scored/conceded are season-to-date totals from the same verified source when
+    present (0 when not available). The returned dict uses the context feature
+    names so it can be merged directly into a feature row.
+    """
+    opponent_id: int | None = None
+    is_home: bool | None = None
+    for fixture in fixtures:
+        try:
+            if int(fixture.get("event")) != event_id:
+                continue
+        except (TypeError, ValueError):
+            continue
+        try:
+            home = int(fixture["team_h"])
+            away = int(fixture["team_a"])
+        except (KeyError, TypeError, ValueError):
+            continue
+        if home == team_id:
+            opponent_id = away
+            is_home = True
+            break
+        if away == team_id:
+            opponent_id = home
+            is_home = False
+            break
+
+    if opponent_id is None or is_home is None:
+        return {column: 0.0 for column in CONTEXT_COLUMNS}
+
+    meta = index.team_meta.get(opponent_id)
+    if meta is None:
+        return {column: 0.0 for column in CONTEXT_COLUMNS}
+
+    if is_home:
+        # Player is home => opponent is away
+        strength_attack = float(meta.strength_attack_away)
+        strength_defence = float(meta.strength_defence_away)
+        strength_overall = float(meta.strength_overall_away or meta.strength)
+    else:
+        # Player is away => opponent is home
+        strength_attack = float(meta.strength_attack_home)
+        strength_defence = float(meta.strength_defence_home)
+        strength_overall = float(meta.strength_overall_home or meta.strength)
+
+    # Team-level season-to-date goals: use bootstrap record where available.
+    # Bootstrap-static doesn't expose goals_for/against totals directly in all
+    # seasons; when missing we leave as 0.0 (strength still carries signal).
+    goals_scored = 0.0
+    goals_conceded = 0.0
+    # Some payloads include these; read defensively.
+    # (No stable public field in current bootstrap; kept for forward-compat.)
+    for key in ("goals_scored", "scored"):
+        val = _safe_int(meta.__dict__.get(key)) if hasattr(meta, key) else None
+        if val is not None:
+            goals_scored = float(val)
+            break
+    for key in ("goals_conceded", "conceded"):
+        val = _safe_int(meta.__dict__.get(key)) if hasattr(meta, key) else None
+        if val is not None:
+            goals_conceded = float(val)
+            break
+
+    return {
+        "opponent_strength": strength_overall,
+        "opponent_strength_attack": strength_attack,
+        "opponent_strength_defence": strength_defence,
+        "opponent_goals_scored": goals_scored,
+        "opponent_goals_conceded": goals_conceded,
+    }
 
 
 def picks_to_squad(
