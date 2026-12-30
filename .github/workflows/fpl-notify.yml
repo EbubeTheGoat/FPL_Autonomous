@@ -78,7 +78,7 @@ jobs:
       - name: Check whether this gameweek already sent (cache marker)
         id: sentcache
         if: steps.gate.outputs.due == 'true'
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: sent-marker.txt
           key: fpl-notify-sent-${{ steps.gate.outputs.next_gw }}
@@ -146,7 +146,7 @@ jobs:
       - name: Record sent marker for this gameweek
         if: steps.gate.outputs.due == 'true' && (steps.gate.outputs.manual == 'true' || steps.sentcache.outputs.cache-hit != 'true')
         continue-on-error: true
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6
         with:
           path: sent-marker.txt
           key: fpl-notify-sent-${{ steps.gate.outputs.next_gw }}
